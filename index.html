@@ -1,229 +1,274 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AWS Networking Village · Story</title>
+<title>AWS Networking Village</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans+Thai:wght@300;400;600;700&display=swap');
-:root{--ink:#070b1f;--cyan:#38bdf8;--glow:#7dd3fc;--violet:#a78bfa;--orange:#ff9900;--green:#22c55e;--text:#e8eefc;--sub:#a5b4d8;--line:rgba(255,255,255,.18)}
+:root{--ink:#070b1f;--cyan:#38bdf8;--glow:#7dd3fc;--violet:#a78bfa;--green:#22c55e;--text:#e8eefc;--sub:#a5b4d8;--line:rgba(255,255,255,.18)}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--text);font-family:"Noto Sans Thai","Space Grotesk",sans-serif}
+html,body{background:var(--ink);color:var(--text);font-family:"Noto Sans Thai","Space Grotesk",sans-serif}
+body{min-height:100vh;background:radial-gradient(ellipse at 30% 0%,#13225e 0%,var(--ink) 60%) fixed}
 .mono{font-family:"IBM Plex Mono","Noto Sans Thai",monospace}
-.bg{position:fixed;inset:0;background:radial-gradient(ellipse at 30% 0%,#13225e 0%,var(--ink) 65%)}
-#map{position:fixed;left:0;top:80px;width:100vw;height:calc(100vh - 80px);z-index:1}
-.glass{background:rgba(255,255,255,.08);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border:1px solid var(--line);border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.15)}
-.piece{opacity:0;transition:opacity .9s ease}
-.piece.on{opacity:1}
-.piece.new{animation:glowin 1.8s ease}
-@keyframes glowin{0%{filter:drop-shadow(0 0 0 rgba(125,211,252,0))}40%{filter:drop-shadow(0 0 16px rgba(125,211,252,1))}100%{filter:drop-shadow(0 0 0 rgba(125,211,252,0))}}
-.lbl-map{font-family:"Noto Sans Thai","Space Grotesk";font-weight:600;pointer-events:none}
-.top{position:fixed;top:2vh;left:2vw;right:2vw;z-index:5;display:flex;align-items:center;gap:16px;padding:12px 22px;border-radius:999px}
-.title{font-family:"Space Grotesk","Noto Sans Thai";font-weight:700;font-size:clamp(14px,1.3vw,20px)}
 .hl{background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
-.steps{display:flex;gap:10px;margin-left:auto;margin-right:8px}
-.st{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);font-family:"Space Grotesk";font-size:12px;color:var(--sub);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .3s}
+.glass{background:rgba(255,255,255,.07);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border:1px solid var(--line);border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)}
+.top{position:sticky;top:0;z-index:10;margin:12px 1.6vw;display:flex;align-items:center;gap:14px;padding:10px 20px;border-radius:999px}
+.title{font-family:"Space Grotesk","Noto Sans Thai";font-weight:700;font-size:clamp(14px,1.25vw,19px);white-space:nowrap}
+.steps{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.st{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);font-family:"Space Grotesk";font-size:12px;color:var(--sub);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .3s}
 .st.done{background:rgba(34,197,94,.3);color:#fff;border-color:rgba(34,197,94,.7)}
 .st.cur{background:var(--cyan);color:#04121f;box-shadow:0 0 12px var(--cyan)}
+.sdiv{font-family:"IBM Plex Mono","Noto Sans Thai";font-size:11px;color:var(--violet);padding:0 4px;align-self:center;white-space:nowrap}
 .btn{font-family:"Noto Sans Thai",sans-serif;font-weight:600;font-size:clamp(12px,.95vw,15px);color:#04121f;background:linear-gradient(135deg,var(--glow),var(--cyan));border:none;border-radius:999px;padding:9px 18px;cursor:pointer;box-shadow:0 0 18px rgba(56,189,248,.35);transition:transform .15s}
 .btn:hover{transform:scale(1.04)}
 .btn.ghost{background:rgba(255,255,255,.1);color:var(--text);box-shadow:none;border:1px solid var(--line)}
-.panel{position:fixed;right:0;top:13vh;max-height:72vh;width:min(30vw,460px);min-width:340px;z-index:5;border-radius:22px 0 0 22px;padding:3.2vh 2vw;display:flex;flex-direction:column;gap:2.2vh;transform:translateX(120%);transition:transform .6s cubic-bezier(.2,.8,.2,1);overflow:auto}
-.panel.open{transform:translateX(calc(100% - 60px))}
-.panel.open:hover,.panel.open.peek{transform:none}
-.tab{position:absolute;left:0;top:0;bottom:0;width:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(15,23,60,.92);border-right:1px solid var(--line);border-radius:22px 0 0 22px;cursor:pointer;transition:opacity .3s;z-index:2}
-.tab .tn{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--glow),var(--cyan));color:#04121f;font-family:"Space Grotesk";font-weight:700;display:flex;align-items:center;justify-content:center}
-.tab .tv{writing-mode:vertical-rl;font-size:13px;color:var(--sub);letter-spacing:.08em}
-.tab .tp{font-size:16px;color:var(--glow);animation:nudge 1.4s ease-in-out infinite}
-@keyframes nudge{50%{transform:translateX(-5px)}}
-.panel.open:hover .tab,.panel.peek .tab{opacity:0;pointer-events:none}
-.badge{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--glow),var(--cyan));color:#04121f;font-family:"Space Grotesk";font-weight:700;font-size:19px;display:flex;align-items:center;justify-content:center}
-.pair{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:1.2vw}
-.side{padding:1.5vh .8vw;border-radius:16px;text-align:center}
-.side .em{font-size:clamp(28px,2.8vw,46px);line-height:1.2}
-.side .k{font-family:"IBM Plex Mono";font-size:11px;letter-spacing:.15em;color:var(--sub)}
-.side .n{font-weight:700;font-size:clamp(14px,1.25vw,20px);margin-top:.4vh}
-.life{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.4)}
-.aws{background:rgba(56,189,248,.14);border:1px solid rgba(125,211,252,.5)}
-.arrow{font-size:24px;color:var(--glow)}
-.desc{font-size:clamp(14px,1.1vw,17px);line-height:1.65}
-.tech{font-size:clamp(12px,.95vw,15px);line-height:1.6;color:var(--sub);padding:1.2vh 1vw;border-left:3px solid var(--cyan);background:rgba(255,255,255,.04);border-radius:0 10px 10px 0}
-.chips{display:flex;flex-wrap:wrap;gap:10px}
-.chip{font-family:"IBM Plex Mono","Noto Sans Thai";font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06)}
-.pbtns{display:flex;flex-direction:column;gap:14px;margin-top:auto;padding-top:1vh}
-.cap{position:fixed;left:2vw;bottom:2.4vh;width:min(54vw,760px);z-index:5;padding:1.8vh 1.6vw;display:flex;gap:1vw;align-items:flex-start;transition:opacity .3s}
-.cap .who{font-size:clamp(28px,2.6vw,42px);line-height:1}
-.cap .say{font-size:clamp(15px,1.25vw,20px);line-height:1.55}
-.cap .say b{color:var(--glow)}
-.scenes{display:flex;flex-direction:column;gap:12px;width:100%}
-.scenes .hd{font-family:"IBM Plex Mono","Noto Sans Thai";font-size:12px;color:var(--cyan);letter-spacing:.1em}
-.scene{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:1.2vh 1vw;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);font-family:inherit;font-size:clamp(13px,1.05vw,16px);cursor:pointer;transition:all .2s}
+.stage{display:grid;grid-template-columns:minmax(260px,22vw) 1fr minmax(250px,19vw);gap:16px;margin:0 1.6vw;height:calc(100vh - 92px);min-height:560px}
+.chat{display:flex;flex-direction:column;padding:16px 14px;overflow:hidden}
+.log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:4px 4px 8px 2px;scroll-behavior:smooth}
+.msg{display:flex;gap:12px;align-items:flex-end;animation:pop .35s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}}
+.av{font-size:30px;line-height:1;flex:none;width:38px;text-align:center}
+.bub{position:relative;background:rgba(248,250,252,.95);color:#0f172a;border-radius:24px;padding:10px 14px;font-size:clamp(13px,.98vw,15px);line-height:1.55;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.bub::before{content:"";position:absolute;left:-9px;bottom:8px;width:14px;height:14px;border-radius:50%;background:rgba(248,250,252,.95)}
+.bub::after{content:"";position:absolute;left:-18px;bottom:0;width:8px;height:8px;border-radius:50%;background:rgba(248,250,252,.95)}
+.bub b{color:#0369a1}.bub .ok{color:#15803d;font-weight:600}.bub .no{color:#be123c;font-weight:600}.bub .mono{color:#475569}
+.mapbox{position:relative;overflow:hidden;padding:0}
+#map{position:absolute;inset:0;width:100%;height:100%}
+.mtitle{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:2;display:flex;align-items:baseline;gap:14px;white-space:nowrap;pointer-events:none;transition:opacity .4s;text-shadow:0 2px 14px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9)}
+.mtitle .aw{font-family:"Space Grotesk","Noto Sans Thai";font-weight:700;font-size:clamp(24px,2.3vw,38px);color:#fff;letter-spacing:-.01em}
+.mtitle .eq{font-size:clamp(14px,1.1vw,18px);color:var(--sub)}
+.mtitle .lf{font-size:clamp(15px,1.25vw,20px);color:#cbd5e1}
+.side{display:flex;flex-direction:column;gap:12px;padding:16px 14px;overflow-y:auto}
+.scene{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);font-family:inherit;font-size:clamp(13px,.98vw,15px);cursor:pointer;transition:all .2s}
 .scene:hover{background:rgba(56,189,248,.15);border-color:var(--cyan)}
 .scene.run{border-color:var(--cyan);box-shadow:0 0 16px rgba(56,189,248,.35)}
 .scene .se{font-size:26px;line-height:1}.scene .res{margin-left:auto;font-size:20px}
-.ok{color:#86efac}.no{color:#fda4af}
-.nav{position:fixed;bottom:2.4vh;right:2vw;z-index:5;display:flex;align-items:center;gap:16px;padding:10px 18px;border-radius:999px}
-.nav button{background:none;border:none;color:var(--text);font-size:18px;cursor:pointer;width:34px;height:34px;border-radius:50%}
-.nav button:hover{background:rgba(255,255,255,.12)}
-.nav .lbl{font-size:13px;min-width:200px;text-align:center}
-.intro{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;padding:5vh 4vw;text-align:center;max-width:680px;transition:opacity .5s,transform .5s}
-.intro.hide{opacity:0;pointer-events:none;transform:translate(-50%,-46%)}
-.intro h1{font-family:"Space Grotesk","Noto Sans Thai";font-size:clamp(30px,3.6vw,58px);line-height:1.15;margin-bottom:1.6vh}
-.intro p{color:var(--sub);font-size:clamp(14px,1.2vw,19px);margin-bottom:3vh;line-height:1.6}
-.modal{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(3,6,20,.55);opacity:0;pointer-events:none;transition:opacity .3s}
+.navb{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;margin-top:auto}
+.info{margin:16px 1.6vw 40px;padding:22px 26px;display:grid;grid-template-columns:minmax(300px,1fr) 2fr;gap:28px;align-items:start;transition:box-shadow .5s}
+.info.flash{box-shadow:0 0 40px rgba(56,189,248,.45)}
+.pair{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
+.sideb{padding:14px 10px;border-radius:16px;text-align:center}
+.sideb .em{font-size:clamp(28px,2.6vw,44px);line-height:1.2}
+.sideb .k{font-family:"IBM Plex Mono";font-size:11px;letter-spacing:.15em;color:var(--sub)}
+.sideb .n{font-weight:700;font-size:clamp(14px,1.2vw,19px);margin-top:4px}
+.life{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.4)}
+.aws{background:rgba(56,189,248,.14);border:1px solid rgba(125,211,252,.5)}
+.arrow{font-size:24px;color:var(--glow)}
+.desc{font-size:clamp(14px,1.1vw,17px);line-height:1.7;margin-bottom:12px}
+.tech{font-size:clamp(13px,.98vw,15px);line-height:1.65;color:var(--sub);padding:12px 14px;border-left:3px solid var(--cyan);background:rgba(255,255,255,.04);border-radius:0 10px 10px 0;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{font-family:"IBM Plex Mono","Noto Sans Thai";font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06)}
+.over{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;padding:4vh 3vw;text-align:center;max-width:90%;transition:opacity .5s,transform .5s}
+.over.hide{opacity:0;pointer-events:none;transform:translate(-50%,-44%)}
+.over h1{font-family:"Space Grotesk","Noto Sans Thai";font-size:clamp(26px,3vw,50px);line-height:1.15;margin-bottom:12px}
+.over p{color:var(--sub);font-size:clamp(14px,1.1vw,18px);margin-bottom:18px;line-height:1.6}
+.piece{opacity:0;transition:opacity .9s ease}.piece.on{opacity:1}
+.piece.new{animation:glowin 1.8s ease}
+@keyframes glowin{0%{filter:drop-shadow(0 0 0 rgba(125,211,252,0))}40%{filter:drop-shadow(0 0 16px rgba(125,211,252,1))}100%{filter:drop-shadow(0 0 0 rgba(125,211,252,0))}}
+.lbl-map{font-family:"Noto Sans Thai","Space Grotesk";font-weight:600;pointer-events:none}
+.modal{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(3,6,20,.6);opacity:0;pointer-events:none;transition:opacity .3s}
 .modal.open{opacity:1;pointer-events:auto}
-.modal .in{width:min(980px,92vw);max-height:84vh;overflow:auto;padding:3vh 2.4vw;position:relative}
+.modal .in{width:min(980px,92vw);max-height:84vh;overflow:auto;padding:24px 28px;position:relative}
 .close{position:absolute;top:14px;right:16px;background:none;border:none;color:var(--sub);font-size:20px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin-top:1.6vh}
+table{width:100%;border-collapse:collapse;margin-top:14px}
 th{color:var(--cyan);font-family:"IBM Plex Mono","Noto Sans Thai";font-weight:600;text-align:left;font-size:13px;padding:8px;border-bottom:1px solid var(--line)}
-td{padding:8px;border-bottom:1px solid rgba(255,255,255,.08);font-size:clamp(13px,1vw,16px)}
+td{padding:8px;border-bottom:1px solid rgba(255,255,255,.08);font-size:clamp(13px,1vw,15px)}
 tr.row{cursor:pointer}tr.row:hover td{background:rgba(255,255,255,.05)}
+tr.part td{color:var(--violet);font-family:"IBM Plex Mono","Noto Sans Thai";font-size:12px;padding-top:16px}
+@media (max-width:1100px){.stage{grid-template-columns:1fr;height:auto}.mapbox{height:62vh}.chat{height:300px}.info{grid-template-columns:1fr}}
 </style></head><body>
-<div class="bg"></div>
-<svg id="map" preserveAspectRatio="xMidYMid meet"></svg>
-
-<div class="top glass"><span class="title">🏘️ AWS Networking <span class="hl">Village</span></span><div class="steps" id="steps"></div>
- <button class="btn ghost" id="sumBtn">📋 สรุป</button></div>
-
-<div class="intro glass" id="intro">
- <div class="mono" style="color:var(--cyan);font-size:12px;letter-spacing:.2em;margin-bottom:1.4vh">AWS NETWORKING · สำหรับทีม IT / OPS</div>
- <h1>มาสร้าง<span class="hl">หมู่บ้าน</span><br>ทีละอย่างกัน</h1>
- <p>เริ่มจากที่ดินว่างๆ แล้วค่อยๆ สร้างทีละส่วน<br>มีลูกค้าและคนแปลกหน้าเดินมาลองเข้าหมู่บ้านด้วย<br>ดูว่าแต่ละส่วนตรงกับ service ไหนของ AWS</p>
- <button class="btn" id="startBtn">▶ เริ่มสร้างหมู่บ้าน</button>
-</div>
-
-<div class="cap glass" id="cap" style="opacity:0"><div class="who" id="who"></div><div class="say" id="say"></div></div>
-
-<div class="panel glass" id="panel"><div class="tab" id="tab"><div class="tn" id="tabN">1</div><div class="tv" id="tabT">รายละเอียด</div><div class="tp">◀</div></div>
- <div style="display:flex;align-items:center;gap:12px"><div class="badge" id="pNum">1</div><div class="mono" style="font-size:12px;color:var(--sub)">สิ่งที่เพิ่งสร้าง</div></div>
- <div class="pair"><div class="side life"><div class="k">ในหมู่บ้าน</div><div class="em" id="pEm"></div><div class="n" id="pLife"></div></div><div class="arrow">⇄</div><div class="side aws"><div class="k">AWS</div><div class="em">☁️</div><div class="n" id="pAws"></div></div></div>
- <div class="desc" id="pDesc"></div>
- <div class="tech" id="pTech"></div>
- <div class="chips" id="pChips"></div>
- <div class="pbtns" id="pBtns"></div>
-</div>
-
-<div class="nav glass"><button id="prev">‹</button><span class="lbl" id="navLbl">กด › เพื่อเริ่ม</span><button id="next">›</button></div>
-
+<header class="top glass"><span class="title">🏘️ AWS Networking <span class="hl">Village</span></span><div class="steps" id="steps"></div><button class="btn ghost" id="sndBtn" title="เปิด/ปิดเสียง">🔊</button><button class="btn ghost" id="sumBtn">📋 สรุป</button></header>
+<main class="stage">
+ <aside class="chat glass"><div class="log" id="log"></div></aside>
+ <section class="mapbox glass">
+  <div class="mtitle" id="mtitle" style="opacity:0"></div>
+  <svg id="map" preserveAspectRatio="xMidYMid meet"></svg>
+  <div class="over glass" id="intro">
+   <div class="mono" style="color:var(--cyan);font-size:12px;letter-spacing:.2em;margin-bottom:10px">AWS NETWORKING · สำหรับทีม IT / OPS</div>
+   <h1>มาสร้าง<span class="hl">หมู่บ้าน</span><br>ทีละอย่างกัน</h1>
+   <p>เริ่มจากที่ดินว่างๆ แล้วสร้างทีละส่วน<br>มีลูกค้าและคนแปลกหน้ามาลองเข้าหมู่บ้านด้วย</p>
+   <button class="btn" id="startBtn">▶ เริ่มสร้างหมู่บ้าน</button>
+  </div>
+  <div class="over glass hide" id="chap">
+   <div class="mono" style="color:var(--violet);font-size:12px;letter-spacing:.2em">PART 2</div>
+   <h1>ภาค 2: หมู่บ้าน<span class="hl">โตขึ้น</span> 🌱</h1>
+   <p>ลูกค้าเยอะขึ้น มีเพื่อนบ้านใหม่ ต้องป้องกันมากขึ้น</p>
+  </div>
+ </section>
+ <aside class="side glass">
+  <div id="scenes" style="display:flex;flex-direction:column;gap:10px"></div>
+  <div class="navb"><button class="btn ghost" id="prev">‹</button><button class="btn ghost" id="replay" title="ดูสร้างอีกครั้ง">↻</button><button class="btn" id="next">›</button></div>
+ </aside>
+</main>
+<section class="info glass" id="info">
+ <div class="pair"><div class="sideb aws"><div class="k">AWS</div><div class="em">☁️</div><div class="n" id="pAws">AWS Networking</div></div><div class="arrow">⇄</div><div class="sideb life"><div class="k">ในหมู่บ้าน</div><div class="em" id="pEm">🏘️</div><div class="n" id="pLife">หมู่บ้าน</div></div></div>
+ <div><div class="desc" id="pDesc">เลื่อนลงมาดูคำอธิบายของแต่ละขั้นได้ที่นี่</div><div class="tech" id="pTech">ทุกอย่างในหมู่บ้านเทียบกับ service ของ AWS</div><div class="chips" id="pChips"></div></div>
+</section>
 <div class="modal" id="modal"><div class="in glass"><button class="close" id="closeM">✕</button>
  <div class="mono" style="color:var(--cyan);font-size:12px;letter-spacing:.2em">SUMMARY</div>
- <h2 style="font-family:'Space Grotesk','Noto Sans Thai';font-size:clamp(22px,2.2vw,34px);margin-top:.6vh">หมู่บ้าน <span class="hl">⇄</span> AWS Networking</h2>
- <table id="sumT"><tr><th>#</th><th>ในหมู่บ้าน</th><th>AWS</th><th>จำง่ายๆ</th></tr></table></div></div>
-
+ <h2 style="font-family:'Space Grotesk','Noto Sans Thai';font-size:clamp(22px,2.2vw,34px);margin-top:6px">หมู่บ้าน <span class="hl">⇄</span> AWS Networking</h2>
+ <table id="sumT"><tr><th>#</th><th>AWS</th><th>ในหมู่บ้าน</th><th>จำง่ายๆ</th></tr></table></div></div>
 <script>
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg',svg=$('map'),W=1600,H=1000;
 function el(p,t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e}
-const LBL=[];
-function tx(p,x,y,s,size,col,anchor){const t=el(p,'text',{x,y,'font-size':size||20,fill:col||'#e8eefc','text-anchor':anchor||'start',class:'lbl-map'},s);if(typeof s==='string'&&s.length>3&&p!==layer)LBL.push(t);return t}
-function backdrops(){LBL.forEach(t=>{if(t._bd)t._bd.remove();const b=t.getBBox();const r=document.createElementNS(NS,'rect');r.setAttribute('x',b.x-7);r.setAttribute('y',b.y-3);r.setAttribute('width',b.width+14);r.setAttribute('height',b.height+6);r.setAttribute('rx',8);r.setAttribute('fill','rgba(7,11,31,.78)');t.parentNode.insertBefore(r,t);t._bd=r})}
-const world=el(svg,'g',{});
-const PC=[];for(let i=0;i<=12;i++)PC.push(el(world,'g',{class:'piece'}));
-const rE=el(world,'g',{}),rB=el(world,'g',{});
+function tx(p,x,y,s,size,col,anchor){return el(p,'text',{x,y,'font-size':size||20,fill:col||'#e8eefc','text-anchor':anchor||'start',class:'lbl-map'},s)}
+const base=el(svg,'g',{}),world1=el(svg,'g',{}),world2=el(svg,'g',{style:'display:none'});
+const PC=[base];for(let i=1;i<=20;i++)PC.push(el(i<=12?world1:world2,'g',{class:'piece'}));
+const rE=el(world1,'g',{}),rB=el(world1,'g',{});
+const layer=el(svg,'g',{});
 function road(k,x,y,w,hh,vert){const c='piece rk'+k;
  el(rE,'rect',{x:x-4,y:y-4,width:w+8,height:hh+8,rx:8,fill:'rgba(186,230,253,.16)',class:c,style:'filter:drop-shadow(0 0 10px rgba(186,230,253,.45))'});
  el(rB,'rect',{x,y,width:w,height:hh,rx:4,fill:'rgba(226,232,240,.36)',class:c});
- el(rB,'line',vert?{x1:x+w/2,y1:y+10,x2:x+w/2,y2:y+hh-10}:{x1:x+10,y1:y+hh/2,x2:x+w-10,y2:y+hh/2},{}).setAttribute('class',c);
- const ln=rB.lastChild;ln.setAttribute('stroke','rgba(255,255,255,.95)');ln.setAttribute('stroke-width',2.5);ln.setAttribute('stroke-dasharray','14 14');ln.setAttribute('stroke-linecap','round')}
+ el(rB,'line',Object.assign(vert?{x1:x+w/2,y1:y+10,x2:x+w/2,y2:y+hh-10}:{x1:x+10,y1:y+hh/2,x2:x+w-10,y2:y+hh/2},{stroke:'rgba(255,255,255,.95)','stroke-width':2.5,'stroke-dasharray':'14 14','stroke-linecap':'round',class:c}))}
 function setRoads(k,v){document.querySelectorAll('.rk'+k).forEach(e=>e.classList.toggle('on',v))}
-const layer=el(svg,'g',{});const callG=el(svg,'g',{});
+function road2(g,x,y,w,hh,vert){el(g,'rect',{x,y,width:w,height:hh,rx:4,fill:'rgba(226,232,240,.32)',style:'filter:drop-shadow(0 0 8px rgba(186,230,253,.35))'});
+ el(g,'line',Object.assign(vert?{x1:x+w/2,y1:y+8,x2:x+w/2,y2:y+hh-8}:{x1:x+8,y1:y+hh/2,x2:x+w-8,y2:y+hh/2},{stroke:'rgba(255,255,255,.9)','stroke-width':2,'stroke-dasharray':'12 12','stroke-linecap':'round'}))}
 
-/* base: land + internet road (always) */
-const base=PC[0];
-el(base,'rect',{x:30,y:130,width:1560,height:830,rx:30,fill:'rgba(34,197,94,.035)'});
+/* ===== shared: internet road ===== */
 el(base,'rect',{x:-400,y:28,width:2400,height:74,fill:'#1f2937',stroke:'#374151'});
 el(base,'line',{x1:-400,y1:65,x2:2000,y2:65,stroke:'#fbbf24','stroke-width':3,'stroke-dasharray':'26 22'});
-tx(base,60,52,'🌐 ถนนใหญ่สาธารณะ = Internet',18,'#cbd5e1');tx(base,900,52,'🌐 Internet',18,'#cbd5e1');tx(base,1380,52,'🌐 Internet',18,'#cbd5e1');
+[60,900,1380].forEach((x,i)=>tx(base,x,52,i?'🌐 Internet':'🌐 ถนนใหญ่สาธารณะ = Internet',18,'#cbd5e1'));
 ['🚗','🚚','🛵','🚙'].forEach((c,i)=>{const t=tx(base,0,99-(i%2)*10,c,24);const sp=.06+i*.02,off=i*420;(function m(ts){t.setAttribute('x',((ts*sp+off)%2000)-200);requestAnimationFrame(m)})(0)});
-/* 1 region */
+
+/* ===== MAP 1 (part 1) ===== */
+el(world1,'rect',{x:30,y:130,width:1560,height:830,rx:30,fill:'rgba(34,197,94,.035)'});
+world1.insertBefore(world1.lastChild,world1.firstChild);
 el(PC[1],'rect',{x:46,y:146,width:1170,height:712,rx:28,fill:'rgba(251,191,36,.04)',stroke:'rgba(251,191,36,.75)','stroke-width':2.5});
 tx(PC[1],70,182,'📍 จังหวัด = Region',20,'#fcd34d');
-/* 2 fence */
 el(PC[2],'rect',{x:80,y:200,width:1100,height:620,rx:22,fill:'rgba(56,189,248,.05)',stroke:'rgba(56,189,248,.85)','stroke-width':4});
 tx(PC[2],104,236,'🏡 หมู่บ้าน = VPC · 10.0.0.0/16',22,'#7dd3fc');
-/* 3 phases */
 [[100,'เฟส 1 = AZ a'],[680,'เฟส 2 = AZ b']].forEach(([x,l])=>{el(PC[3],'rect',{x,y:250,width:500,height:556,rx:18,fill:'rgba(255,255,255,.045)',stroke:'rgba(226,232,240,.4)','stroke-width':1.5});tx(PC[3],x+18,280,'🏗️ '+l,18,'#cbd5e1')});
-/* 4 front sois + central street + shops */
-road(4,612,216,56,600,1);
 function soi(g,x,y,w,h,pub){const c=pub?'34,197,94':'139,92,246',m=y+h/2,col=pub?'#86efac':'#c4b5fd',k=g===PC[4]?4:5;
  el(g,'rect',{x,y,width:w,height:h,rx:18,fill:'rgba('+c+',.28)',stroke:'rgba('+c+',.8)','stroke-width':2});
  const rx=x<600?x+14:668,rw=x<600?612-x-14:x+w-14-668;road(k,rx,m-18,rw,36,0);
  tx(g,x+18,y+32,(pub?'🟢 ซอยหน้า = Public subnet':'🟣 ซอยใน = Private subnet'),19,col)}
+road(4,612,216,56,600,1);
 soi(PC[4],120,300,470,180,1);soi(PC[4],700,300,460,180,1);
 [[190,458],[330,458],[770,458],[910,458],[1050,458]].forEach(([x,y],i)=>tx(PC[4],x,y,i%2?'🏪':'🍜',44,'#fff','middle'));
 tx(PC[4],260,476,'ร้านค้า = web server',13,'#86efac','middle');
-/* 5 back sois + houses */
 soi(PC[5],120,560,470,200,0);soi(PC[5],700,560,460,200,0);
-[[190,735],[320,735],[450,735],[780,735],[910,735],[1040,735]].forEach(([x,y])=>tx(PC[5],x,y,'🏠',46,'#fff','middle'));
+const HOUSES=[[190,735],[320,735],[450,735],[780,735],[910,735],[1040,735]];
+HOUSES.forEach(([x,y])=>tx(PC[5],x,y,'🏠',46,'#fff','middle'));
 tx(PC[5],320,624,'บ้านพัก = database / app',13,'#c4b5fd','middle');
-/* 6 gate */
-road(6,612,102,56,118,1);
+road(6,612,102,56,84,1);
 el(PC[6],'rect',{x:586,y:176,width:12,height:44,rx:3,fill:'#22c55e'});el(PC[6],'rect',{x:682,y:176,width:12,height:44,rx:3,fill:'#22c55e'});
 const gL=el(PC[6],'rect',{x:598,y:186,width:42,height:28,fill:'#b45309',stroke:'#fbbf24','stroke-width':2});
 const gR=el(PC[6],'rect',{x:640,y:186,width:42,height:28,fill:'#b45309',stroke:'#fbbf24','stroke-width':2});
 tx(PC[6],690,134,'⛩️ ประตูหน้า = IGW',16,'#86efac');
-/* 7 signpost */
 tx(PC[7],700,532,'🪧',44,'#fff','middle');tx(PC[7],730,530,'ป้ายบอกทาง = Route table',14,'#fde68a');
-/* 8 guards */
-[[190,735],[320,735],[450,735],[780,735],[910,735],[1040,735]].forEach(([x,y])=>tx(PC[8],x+34,y+4,'💂',24,'#fff','middle'));
-/* 9 maid */
+HOUSES.forEach(([x,y])=>tx(PC[8],x+34,y+4,'💂',24,'#fff','middle'));
 tx(PC[9],470,458,'🧺',40,'#fff','middle');tx(PC[9],470,476,'แม่บ้าน = NAT',13,'#fde68a','middle');
-/* 10 old village + back gate */
 el(PC[10],'rect',{x:1300,y:560,width:270,height:330,rx:22,fill:'rgba(255,153,0,.08)',stroke:'rgba(255,153,0,.6)','stroke-width':2,'stroke-dasharray':'10 8'});
 tx(PC[10],1435,600,'🏘️ หมู่บ้านเก่า',20,'#fdba74','middle');tx(PC[10],1435,624,'= On-premises',15,'#fdba74','middle');
 [[1370,700],[1470,700],[1370,800],[1470,800]].forEach(([x,y])=>tx(PC[10],x,y,'🏚️',40,'#fff','middle'));
 el(PC[10],'rect',{x:1160,y:642,width:40,height:10,rx:3,fill:'#22c55e'});el(PC[10],'rect',{x:1160,y:748,width:40,height:10,rx:3,fill:'#22c55e'});
 const bT=el(PC[10],'rect',{x:1166,y:652,width:28,height:48,fill:'#b45309',stroke:'#fbbf24','stroke-width':2});
 const bB=el(PC[10],'rect',{x:1166,y:700,width:28,height:48,fill:'#b45309',stroke:'#fbbf24','stroke-width':2});
+tx(PC[10],1150,792,'🚪 ประตูหลัง = VGW',14,'#86efac','end');
 const near={f:0,b:0};let gf=0,gb=0;
 (function dl(n){const tf=n-near.f<500?1:0,tb=n-near.b<500?1:0;gf+=(tf-gf)*.15;gb+=(tb-gb)*.15;
  const w=42-38*gf;gL.setAttribute('width',w);gR.setAttribute('x',682-w);gR.setAttribute('width',w);
  const hh=48-44*gb;bT.setAttribute('height',hh);bB.setAttribute('y',748-hh);bB.setAttribute('height',hh);requestAnimationFrame(dl)})(0);
-tx(PC[10],1150,792,'🚪 ประตูหลัง = VGW',14,'#86efac','end');
-/* 11 VPN */
 const t1=el(PC[11],'path',{d:'M1198 668 C1240 600 1262 600 1300 660',fill:'none',stroke:'#7dd3fc','stroke-width':5});
 const t2=el(PC[11],'path',{d:'M1198 712 C1240 770 1262 770 1300 720',fill:'none',stroke:'#7dd3fc','stroke-width':5});
 tx(PC[11],1250,586,'🚇 อุโมงค์ VPN × 2',13,'#7dd3fc','middle');
 const vd=[t1,t2].map((p,j)=>[0,1,2].map(()=>el(PC[11],'circle',{r:5,fill:j?'#a78bfa':'#7dd3fc'})));
 let cut=false;
 (function a(ts){[t1,t2].forEach((p,j)=>{const L=p.getTotalLength();vd[j].forEach((c,i)=>{const pt=p.getPointAtLength(((ts/1800)+i/3+j*.2)%1*L);c.setAttribute('cx',pt.x);c.setAttribute('cy',pt.y);c.style.opacity=(j===0&&cut)?0:1})});requestAnimationFrame(a)})(0);
-/* 12 DX */
-const dxp=el(PC[12],'path',{d:'M1198 740 C1230 830 1260 860 1300 860',fill:'none',stroke:'#ff9900','stroke-width':14,'stroke-linecap':'round',opacity:.85});
+el(PC[12],'path',{d:'M1198 740 C1230 830 1260 860 1300 860',fill:'none',stroke:'#ff9900','stroke-width':14,'stroke-linecap':'round',opacity:.85});
 tx(PC[12],1228,905,'🛣️ ถนนส่วนตัว = Direct Connect',13,'#fdba74','middle');
+
+/* ===== MAP 2 (part 2): our village shrinks to a compact block ===== */
+const B2=el(world2,'g',{});world2.insertBefore(B2,world2.firstChild);
+el(B2,'rect',{x:30,y:130,width:1560,height:830,rx:30,fill:'rgba(34,197,94,.035)'});
+el(B2,'rect',{x:450,y:200,width:600,height:440,rx:22,fill:'rgba(56,189,248,.06)',stroke:'rgba(56,189,248,.85)','stroke-width':3});
+tx(B2,470,228,'🏡 VPC A · หมู่บ้านเรา (จากภาค 1)',15,'#7dd3fc');
+[[470,244,1],[790,244,1],[470,464,0],[790,464,0]].forEach(([x,y,pub])=>{const c=pub?'34,197,94':'139,92,246';el(B2,'rect',{x,y,width:240,height:150,rx:16,fill:'rgba('+c+',.24)',stroke:'rgba('+c+',.7)','stroke-width':1.5});
+ tx(B2,x+12,y+20,pub?'Public':'Private',12,pub?'#86efac':'#c4b5fd')});
+road2(B2,722,102,56,98,1);road2(B2,722,200,56,440,1);
+[[480,302],[778,302],[480,522],[778,522]].forEach(([x,y])=>road2(B2,x,y,x<700?242:242,34,0));
+[540,650,860,970].forEach((x,i)=>{tx(B2,x,378,i%2?'🏪':'🍜',30,'#fff','middle');tx(B2,x,600,'🏠',30,'#fff','middle');tx(B2,x+22,602,'💂',15,'#fff','middle')});
+el(B2,'rect',{x:716,y:194,width:68,height:10,rx:3,fill:'#22c55e'});tx(B2,792,190,'IGW',12,'#86efac');
+tx(B2,700,446,'🧺',22,'#fff','middle');
+el(world2,'rect',{x:1450,y:600,width:140,height:120,rx:18,fill:'rgba(255,153,0,.08)',stroke:'rgba(255,153,0,.6)','stroke-width':2,'stroke-dasharray':'8 6'});
+tx(world2,1520,650,'🏢',30,'#fff','middle');tx(world2,1520,690,'On-prem',13,'#fdba74','middle');
+world2.insertBefore(world2.lastChild,world2.children[1]);world2.insertBefore(world2.lastChild,world2.children[1]);world2.insertBefore(world2.lastChild,world2.children[1]);
+/* part-2 pieces */
+el(PC[13],'rect',{x:1250,y:140,width:200,height:70,rx:14,fill:'rgba(56,189,248,.16)',stroke:'rgba(56,189,248,.8)','stroke-width':2});
+tx(PC[13],1284,186,'📞',30,'#fff','middle');tx(PC[13],1310,182,'Route 53',16,'#7dd3fc');
+tx(PC[14],750,300,'🙋',32,'#fff','middle');tx(PC[14],714,272,'ELB',14,'#fde68a','end');
+[[706,331],[794,331],[706,551],[794,551]].forEach(([x,y])=>tx(PC[15],x,y,'🚧',20,'#fff','middle'));tx(PC[15],750,442,'NACL',13,'#fca5a5','middle');
+tx(PC[16],598,360,'🔍',24,'#fff','middle');tx(PC[16],598,410,'WAF',12,'#fca5a5','middle');
+tx(PC[16],750,180,'🛡️',34,'#fff','middle');tx(PC[16],700,172,'Shield',13,'#fca5a5','end');
+tx(PC[17],1030,548,'🕳️',26,'#fff','middle');
+el(PC[17],'path',{d:'M1046 540 C1120 540 1180 470 1250 470',fill:'none',stroke:'#a78bfa','stroke-width':3,'stroke-dasharray':'8 8'});
+tx(PC[17],1120,510,'Endpoint',12,'#c4b5fd','middle');
+el(PC[17],'rect',{x:1250,y:420,width:150,height:100,rx:16,fill:'rgba(167,139,250,.14)',stroke:'rgba(167,139,250,.7)','stroke-width':2});
+tx(PC[17],1325,470,'🏭',34,'#fff','middle');tx(PC[17],1325,502,'S3',14,'#c4b5fd','middle');
+[[150,128],[1000,128],[1520,128]].forEach(([x,y])=>tx(PC[18],x,y,'🏪',22,'#fff','middle'));tx(PC[18],1018,124,'CloudFront',12,'#86efac');
+el(PC[19],'rect',{x:100,y:760,width:300,height:160,rx:20,fill:'rgba(244,114,182,.14)',stroke:'rgba(244,114,182,.75)','stroke-width':2});
+tx(PC[19],120,790,'🏘️ VPC B',15,'#f9a8d4');[[170,880],[250,880],[330,880]].forEach(([x,y])=>tx(PC[19],x,y,'🏠',28,'#fff','middle'));
+el(PC[19],'path',{d:'M300 760 C300 700 520 700 520 640',fill:'none',stroke:'#fbbf24','stroke-width':8,'stroke-linecap':'round'});
+tx(PC[19],420,690,'🌉 Peering',13,'#fde68a','middle');
+el(PC[20],'rect',{x:1100,y:760,width:300,height:160,rx:20,fill:'rgba(34,197,94,.12)',stroke:'rgba(34,197,94,.7)','stroke-width':2});
+tx(PC[20],1120,790,'🏘️ VPC C',15,'#86efac');[[1170,880],[1250,880],[1330,880]].forEach(([x,y])=>tx(PC[20],x,y,'🏠',28,'#fff','middle'));
+['M750 640 L750 794','M714 830 L400 840','M786 830 L1100 840','M778 812 L1450 680'].forEach(d=>el(PC[20],'path',{d,fill:'none',stroke:'#38bdf8','stroke-width':3,'stroke-dasharray':'10 8'}));
+el(PC[20],'circle',{cx:750,cy:830,r:36,fill:'rgba(56,189,248,.24)',stroke:'#38bdf8','stroke-width':3});
+tx(PC[20],750,841,'🚉',28,'#fff','middle');tx(PC[20],750,890,'Transit GW',13,'#7dd3fc','middle');
 
 /* ---------- content ---------- */
 const P=[null,
  {em:'📍',life:'จังหวัด',aws:'Region',v:[30,120,1300,800],d:'จังหวัดหนึ่งมีได้หลายหมู่บ้าน AWS ก็มีหลาย Region ทั่วโลก แต่ละ Region แยกขาดจากกัน',t:'Region คือพื้นที่ทางภูมิศาสตร์ เช่น ap-southeast-1 (Singapore) หรือ ap-southeast-7 (Thailand) เลือกให้ใกล้ผู้ใช้เพื่อลด latency',c:['ใกล้ผู้ใช้','ข้อมูลอยู่ใน Region ที่เลือก'],m:'เลือกที่ตั้ง'},
  {em:'🏡',life:'หมู่บ้านมีรั้วรอบ',aws:'VPC',v:[60,180,1150,660],d:'ล้อมรั้วก่อน คนนอกเข้ามาไม่ได้ถ้าไม่มีประตู เจ้าของกำหนดบ้านเลขที่เองได้',t:'VPC คือ network ส่วนตัวใน 1 Region กำหนดช่วง IP (CIDR) เอง เช่น 10.0.0.0/16 ได้ตั้งแต่ /16 ถึง /28',c:['1 Region','ครอบทุก AZ','กำหนด CIDR เอง'],m:'network ส่วนตัว'},
  {em:'🏗️',life:'เฟส 1 / เฟส 2',aws:'Availability Zone',v:[60,180,1150,660],d:'แต่ละเฟสมีไฟและน้ำแยกกัน ถ้าเฟส 1 ไฟดับ เฟส 2 ยังอยู่ จึงควรสร้างบ้านทั้งสองเฟส',t:'AZ คือ data center แยกกันภายใน Region วางระบบให้กระจายอย่างน้อย 2 AZ เพื่อ high availability',c:['High availability','ไฟและเครือข่ายแยกกัน'],m:'ไม่ล่มพร้อมกัน'},
- {em:'🏪',life:'ซอยหน้า',aws:'Public subnet',v:[100,280,1080,230],d:'ซอยหน้าไว้ตั้งร้านค้า เป็นที่ที่ลูกค้าจากข้างนอกต้องเข้ามาถึงได้',t:'Public subnet คือ subnet ที่ route table มี 0.0.0.0/0 → Internet Gateway เหมาะกับ web server และ load balancer',c:['route ไป IGW','ต้องมี public IP'],m:'คนนอกเข้าถึงได้'},
+ {em:'🏪',life:'ซอยหน้า',aws:'Public subnet',v:[100,280,1080,230],d:'ซอยหน้าไว้ตั้งร้านค้า ลูกค้าจากข้างนอกต้องเข้ามาถึงได้',t:'Public subnet คือ subnet ที่ route table มี 0.0.0.0/0 → Internet Gateway เหมาะกับ web server และ load balancer',c:['route ไป IGW','ต้องมี public IP'],m:'คนนอกเข้าถึงได้'},
  {em:'🏠',life:'ซอยใน',aws:'Private subnet',v:[100,540,1080,240],d:'ซอยในไว้เป็นบ้านพัก ไม่ให้คนนอกเดินเข้ามาถึง',t:'Private subnet ไม่มี route ไป IGW ตรงๆ เหมาะกับ database และ app server',c:['ไม่มี route ไป IGW','ปลอดภัยกว่า'],m:'คนนอกเข้าไม่ถึง'},
  {em:'⛩️',life:'ประตูหน้าหมู่บ้าน',aws:'Internet Gateway',v:[200,10,900,300],d:'ประตูหน้าให้คนเข้าและออกระหว่างหมู่บ้านกับถนนใหญ่ได้ทั้งสองทาง',t:'Internet Gateway ติดกับ VPC ให้ทราฟฟิกเข้าและออก Internet ได้ AWS ขยายขนาดและสำรองให้เอง ตัว IGW ไม่มีค่าบริการ',c:['เข้า + ออก','1 IGW ต่อ VPC','ตัว IGW ฟรี'],m:'ทางเข้าออก Internet'},
  {em:'🪧',life:'ป้ายบอกทาง',aws:'Route table',v:[100,20,1080,800],d:'ป้ายบอกว่าจะไปไหนต้องเดินทางไหน ซอยไหนไม่มีป้ายชี้ไป คนนอกก็ไปไม่ถึง',t:'Route table กำหนด destination → target เช่น 10.0.0.0/16 → local, 0.0.0.0/0 → igw-… subnet จะเป็น public หรือ private ตัดสินที่ตรงนี้',c:['destination → target','local route มีให้เสมอ'],m:'กำหนดเส้นทาง'},
- {em:'💂',life:'รปภ.หน้าบ้าน',aws:'Security Group',v:[100,340,1080,460],d:'รปภ.ประจำบ้านตรวจทุกคนที่จะเข้า ตามรายชื่อที่เจ้าของอนุญาต คนในบ้านที่ออกไปแล้วกลับมาได้เลย',t:'Security Group คือ firewall ระดับ instance มีแต่ allow rule (port, protocol, source) และเป็น stateful ทราฟฟิกตอบกลับผ่านได้อัตโนมัติ',c:['allow rule เท่านั้น','stateful','ผูกกับ instance'],m:'firewall ของเครื่อง'},
+ {em:'💂',life:'รปภ.หน้าบ้าน',aws:'Security Group',v:[100,340,1080,460],d:'รปภ.ประจำบ้านตรวจทุกคนที่จะเข้าตามรายชื่อที่เจ้าของอนุญาต คนในบ้านที่ออกไปแล้วกลับมาได้เลย',t:'Security Group คือ firewall ระดับ instance มีแต่ allow rule (port, protocol, source) และเป็น stateful ทราฟฟิกตอบกลับผ่านได้อัตโนมัติ',c:['allow rule เท่านั้น','stateful','ผูกกับ instance'],m:'firewall ของเครื่อง'},
  {em:'🧺',life:'แม่บ้านไปซื้อของให้',aws:'NAT Gateway',v:[100,20,1080,800],d:'คนในซอยในฝากแม่บ้านไปซื้อของข้างนอกได้ แต่คนนอกสั่งแม่บ้านพาเข้าบ้านไม่ได้',t:'NAT Gateway วางใน public subnet ใช้ Elastic IP ให้ instance ใน private subnet ออก Internet ได้ เช่น โหลด update แต่ Internet เปิดการเชื่อมต่อเข้ามาไม่ได้ คิดเงินรายชั่วโมงและต่อ GB',c:['ออกได้อย่างเดียว','อยู่ใน public subnet','มีค่าใช้จ่าย'],m:'private ออกเน็ตได้'},
  {em:'🚪',life:'ประตูหลัง + หมู่บ้านเก่า',aws:'Virtual Private Gateway',v:[980,520,620,420],d:'เรายังมีหมู่บ้านเก่า อยากให้สองหมู่บ้านไปมาหากันได้ จึงเปิดประตูหลังไว้',t:'VGW คือฝั่ง AWS ของ Site-to-Site VPN หรือ Direct Connect ติดกับ VPC ส่วนฝั่งเราใช้ Customer Gateway',c:['ฝั่ง AWS','ติดกับ VPC','คู่กับ Customer Gateway'],m:'ประตูไป on-prem'},
  {em:'🚇',life:'อุโมงค์ลับ 2 เส้น',aws:'Site-to-Site VPN',v:[1100,540,500,320],d:'อุโมงค์ใช้ถนนสาธารณะร่วมกับคนอื่น แต่ปิดมิดชิดจนไม่มีใครเห็นของข้างใน มี 2 เส้น เส้นหนึ่งพังยังเหลืออีกเส้น',t:'Site-to-Site VPN เป็น IPsec ผ่าน Internet มี 2 tunnel เสมอ แต่ละ tunnel ได้สูงสุดประมาณ 1.25 Gbps ตั้งค่าได้ในไม่กี่นาที',c:['เข้ารหัส','2 tunnels','~1.25 Gbps/tunnel','ตั้งได้เร็ว'],m:'เร็ว ถูก ผ่านเน็ต'},
- {em:'🛣️',life:'ถนนส่วนตัว',aws:'Direct Connect',v:[1100,560,500,380],d:'ถนนของเราเอง ไม่ปนกับรถคนอื่น เร็วและไม่ติด แต่ต้องรอสร้างหลายสัปดาห์',t:'Direct Connect เป็นสายเชื่อมส่วนตัว ไม่ผ่าน Internet แบบ dedicated 1, 10 หรือ 100 Gbps latency คงที่ ไม่เข้ารหัสโดยค่าเริ่มต้น',c:['latency คงที่','1 / 10 / 100 Gbps','ติดตั้งหลายสัปดาห์'],m:'สายส่วนตัว เสถียร'}];
+ {em:'🛣️',life:'ถนนส่วนตัว',aws:'Direct Connect',v:[1100,560,500,380],d:'ถนนของเราเอง ไม่ปนกับรถคนอื่น เร็วและไม่ติด แต่ต้องรอสร้างหลายสัปดาห์',t:'Direct Connect เป็นสายเชื่อมส่วนตัว ไม่ผ่าน Internet แบบ dedicated 1, 10 หรือ 100 Gbps latency คงที่ ไม่เข้ารหัสโดยค่าเริ่มต้น',c:['latency คงที่','1 / 10 / 100 Gbps','ติดตั้งหลายสัปดาห์'],m:'สายส่วนตัว เสถียร'},
+ {em:'📞',life:'ศูนย์ถามทาง',aws:'Route 53',v:[440,110,1130,540],d:'ลูกค้ารู้แค่ชื่อร้าน ศูนย์ถามทางบอกบ้านเลขที่ให้ แล้วค่อยเดินไป',t:'Route 53 คือ DNS ของ AWS แปลงชื่อ เช่น shop.example.com เป็น IP และเลือกปลายทางได้ เช่น ส่งไปเครื่องที่ยังทำงานอยู่ (health check)',c:['DNS','ชื่อ → IP','health check'],m:'ชื่อ → IP'},
+ {em:'🙋',life:'พนักงานต้อนรับ',aws:'Elastic Load Balancing',v:[440,190,620,460],d:'ลูกค้ามาเยอะ พนักงานต้อนรับแบ่งไปร้านที่ว่างทั้งสองฝั่ง ร้านไหนปิดก็ไม่ส่งไป',t:'ELB กระจาย traffic ไปหลาย instance หลาย AZ มี health check ไม่ส่งไปเครื่องที่ล่ม มี ALB (HTTP/HTTPS) และ NLB (TCP/UDP)',c:['กระจายโหลด','หลาย AZ','ALB / NLB'],m:'แบ่งงาน'},
+ {em:'🚧',life:'ด่านปากซอย',aws:'Network ACL',v:[440,190,620,460],d:'ด่านปากซอยตรวจทุกคนทั้งขาเข้าและขาออกแยกกัน ไม่จำว่าใครเพิ่งเข้าไป',t:'NACL คือ firewall ระดับ subnet มีทั้ง allow และ deny rule และเป็น stateless ต้องเปิดกฎขาออกเอง ต่างจาก Security Group ที่เป็น stateful',c:['ระดับ subnet','allow + deny','stateless'],m:'firewall ของซอย'},
+ {em:'🛡️',life:'เครื่องสแกน + กำแพงกันม็อบ',aws:'AWS WAF + Shield',v:[440,110,620,540],d:'เครื่องสแกนหน้าร้านจับของอันตราย กำแพงที่ประตูกันม็อบที่แห่มาพร้อมกันจนร้านพัง',t:'WAF กรอง HTTP request อันตราย เช่น SQL injection, XSS ใช้กับ ALB, CloudFront, API Gateway ส่วน Shield Standard กัน DDoS ให้ทุกบัญชีฟรี และมี Shield Advanced แบบเสียเงิน',c:['WAF = กรอง request','Shield = กัน DDoS','Shield Standard ฟรี'],m:'กันของร้ายและม็อบ'},
+ {em:'🕳️',life:'ทางลับไปโกดัง',aws:'VPC Endpoint',v:[440,380,1000,280],d:'บ้านในซอยในไปเอาของที่โกดังของ AWS ได้ทางลับ ไม่ต้องฝากแม่บ้าน ไม่ต้องออกถนนใหญ่',t:'VPC Endpoint ให้ VPC คุยกับ AWS service เช่น S3, DynamoDB แบบ private ไม่ผ่าน Internet และ NAT แบบ Gateway Endpoint (S3, DynamoDB) ไม่มีค่าใช้จ่าย ส่วน Interface Endpoint (PrivateLink) คิดเงินรายชั่วโมง',c:['ไม่ผ่าน Internet','ลดค่า NAT','Gateway / Interface'],m:'ทางลับไป AWS'},
+ {em:'🏪',life:'ตู้สาขาทั่วประเทศ',aws:'CloudFront',v:[0,20,1600,140],d:'ตั้งตู้สาขาใกล้ลูกค้าทั่วประเทศ ตู้เก็บของจากร้านหลักไว้ก่อน ลูกค้าซื้อใกล้บ้าน ไม่ต้องเดินทางไกล',t:'CloudFront คือ CDN เก็บ cache ไว้ที่ edge location ทั่วโลก ลด latency และลดภาระของ server หลัก',c:['CDN','edge location','cache'],m:'ของอยู่ใกล้ลูกค้า'},
+ {em:'🌉',life:'สะพานไปหมู่บ้านข้างๆ',aws:'VPC Peering',v:[80,600,1000,340],d:'สะพานเชื่อมหมู่บ้านเรากับหมู่บ้านข้างๆ แบบ 1 ต่อ 1 คนหมู่บ้านข้างๆ ใช้สะพานเราข้ามไปที่อื่นต่อไม่ได้',t:'VPC Peering เชื่อม 2 VPC ให้คุยกันด้วย private IP ข้ามบัญชีหรือข้าม Region ได้ แต่ไม่ต่อทอด (non-transitive) และ CIDR ห้ามซ้ำกัน',c:['1 ต่อ 1','non-transitive','CIDR ห้ามซ้ำ'],m:'เชื่อม 2 VPC'},
+ {em:'🚉',life:'สถานีขนส่งกลาง',aws:'Transit Gateway',v:[80,600,1520,340],d:'ทุกหมู่บ้านต่อเข้าสถานีกลางที่เดียว ไม่ต้องสร้างสะพานคู่กันทุกคู่',t:'Transit Gateway เป็น hub เชื่อมหลาย VPC และ on-premises (VPN, Direct Connect) แบบ hub-and-spoke จัดการ routing ที่จุดเดียว',c:['hub-and-spoke','หลาย VPC','รวม VPN / DX'],m:'ศูนย์กลางเชื่อมทุกที่'}];
 
 /* ---------- camera ---------- */
 const V={x:0,y:0,w:W,h:H};
 function setVB(){svg.setAttribute('viewBox',V.x+' '+V.y+' '+V.w+' '+V.h)}
-const pf=()=>70/innerWidth;
-function layoutMap(){const tb=Math.ceil(document.querySelector('.top').getBoundingClientRect().bottom+10);svg.style.top=tb+'px';svg.style.height=(innerHeight-tb)+'px'}
-layoutMap();
-function frame(r,p){layoutMap();{const y0=Math.min(r[1],14);r=[r[0],y0,r[2],r[1]+r[3]-y0];}const sw=innerWidth,sh=innerHeight-parseFloat(svg.style.top),ar=sw/sh,vis=1-p,botF=step>0?Math.min(.22,(innerHeight*.15)/sh):0.04,visV=1-botF;
- const w=Math.max(r[2]/vis,(r[3]/visV)*ar*1.04),h=w/ar;return{x:r[0]+r[2]/2-vis*w/2,y:r[1]+r[3]/2-(visV/2)*h,w,h}}
+function frame(r){{const y0=Math.min(r[1],14);r=[r[0],y0,r[2],r[1]+r[3]-y0];}
+ const bb=svg.getBoundingClientRect(),bw=bb.width||800,bh=bb.height||500,ar=bw/bh,pt=step>0?64:0,vh=Math.max(.5,(bh-pt)/bh);
+ const w=Math.max(r[2],(r[3]/vh)*ar)*1.04,h=w/ar;return{x:r[0]+r[2]/2-w/2,y:r[1]+r[3]/2-(pt/bh+vh/2)*h,w,h}}
 function zoomTo(t,ms){ms=ms||900;const s={...V},t0=performance.now();(function f(n){let k=Math.min(1,(n-t0)/ms);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;['x','y','w','h'].forEach(q=>V[q]=s[q]+(t[q]-s[q])*k);setVB();if(k<1)requestAnimationFrame(f)})(t0)}
+const OVER=[-20,0,W+40,H];
 
-/* ---------- story helpers ---------- */
+
+/* ---------- sound (Web Audio, no files) ---------- */
+let snd=localStorage.getItem('vsnd')!=='0',AC=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,type,vol,slide,delay){const a=ac();if(!a)return;const t=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.08,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.03)}
+function noise(d,vol,freq){const a=ac();if(!a)return;const b=a.createBuffer(1,Math.floor(a.sampleRate*d),a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*(1-i/ch.length);const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=freq||1200;const g=a.createGain();g.gain.value=vol||.15;s.connect(f);f.connect(g);g.connect(a.destination);s.start()}
+const SFX={step:()=>noise(.045,.045,900),hit:()=>{tone(150,.12,'triangle',.2,60);noise(.06,.12,2600)},ok:()=>{tone(660,.12,'sine',.08);tone(990,.2,'sine',.08,0,.1)},
+ bonk:()=>{tone(540,.35,'square',.06,110);noise(.08,.16,1800)},reveal:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.28,'sine',.05,0,i*.07)),
+ fanfare:()=>[392,523,659,784].forEach((f,i)=>tone(f,.4,'triangle',.07,0,i*.13)),click:()=>tone(880,.05,'sine',.04),pop:()=>tone(620,.08,'sine',.035,920)};
+function sfx(n){if(snd&&SFX[n])try{SFX[n]()}catch(e){}}
+/* ---------- chat + helpers ---------- */
 let epoch=0;
 const sleep=ms=>{const ep=epoch;return new Promise((r,j)=>setTimeout(()=>ep===epoch?r():j('x'),ms))};
-function say(who,text){$('who').textContent=who;$('say').innerHTML=text;$('cap').style.opacity=1}
+function say(who,text){sfx('pop');const m=document.createElement('div');m.className='msg';m.innerHTML='<div class="av">'+who+'</div><div class="bub">'+text+'</div>';const lg=$('log');lg.appendChild(m);while(lg.children.length>14)lg.firstChild.remove();lg.scrollTop=lg.scrollHeight}
 function walk(d,emo,o){o=o||{};const ep=epoch;return new Promise((res,rej)=>{
  const p=el(layer,'path',{d,fill:'none',stroke:'none'});
  const L=p.getTotalLength(),end=(o.stop||1)*L,T=o.ms||Math.min(4200,Math.max(1200,end/0.3)),t0=performance.now(),e=tx(layer,0,0,emo,o.size||42,'#fff','middle');
- (function f(n){if(ep!==epoch)return rej('x');const k=Math.min(1,(n-t0)/T),pt=p.getPointAtLength(k*end),bob=k<1?-Math.abs(Math.sin(n/85))*9:0;e.setAttribute('x',pt.x);e.setAttribute('y',pt.y+14+bob);e.setAttribute('transform',k<1?'rotate('+(Math.sin(n/85)*7)+' '+pt.x+' '+pt.y+')':'');
-  if(Math.hypot(pt.x-640,pt.y-200)<90)near.f=n;if(Math.hypot(pt.x-1180,pt.y-700)<100)near.b=n;
-  if(k<1)requestAnimationFrame(f);else{if(o.mark)tx(layer,pt.x+(o.mx||0),pt.y-30,o.mark,38,'#fff','middle');if(!o.keep)p.remove();if(o.gone)e.remove();res(e)}})(t0)})}
-
+ (function f(n){if(ep!==epoch)return rej('x');const k=Math.min(1,(n-t0)/T),pt=p.getPointAtLength(k*end),bob=k<1?-Math.abs(Math.sin(n/85))*9:0;
+  e.setAttribute('x',pt.x);e.setAttribute('y',pt.y+14+bob);e.setAttribute('transform',k<1?'rotate('+(Math.sin(n/85)*7)+' '+pt.x+' '+pt.y+')':'');
+  if(k<1&&n-(e._st||0)>280){e._st=n;sfx('step')}
+  if(step<=12){if(Math.hypot(pt.x-640,pt.y-200)<90)near.f=n;if(Math.hypot(pt.x-1180,pt.y-700)<100)near.b=n}
+  if(k<1)requestAnimationFrame(f);else{if(o.mark==='✅')sfx('ok');if(o.mark)tx(layer,pt.x+(o.mx||0),pt.y-30,o.mark,38,'#fff','middle');p.remove();if(o.gone)e.remove();res(e)}})(t0)})}
 function anim(ms,fn){const ep=epoch;return new Promise((res,rej)=>{const t0=performance.now();(function f(n){if(ep!==epoch)return rej('x');const k=Math.min(1,(n-t0)/ms);fn(k);if(k<1)requestAnimationFrame(f);else res()})(t0)})}
 async function bonk(e,o){const x=+e.getAttribute('x'),y=+e.getAttribute('y')-14;e.removeAttribute('transform');
  const hx=x+(o.hx||45),hy=y+(o.hy||0),h=tx(layer,hx,hy+14,o.hitter,48,'#fff','middle');
@@ -232,7 +277,7 @@ async function bonk(e,o){const x=+e.getAttribute('x'),y=+e.getAttribute('y')-14;
  for(let r=0;r<2;r++){
   if(tool)await anim(170,k=>tool.setAttribute('transform','rotate('+(-80+120*k)+' '+hx+' '+hy+')'));
   else await anim(160,k=>e.setAttribute('x',x+Math.sin(k*Math.PI)*14*(o.hx<0?-1:1)));
-  const w=el(layer,'text',{x,y:y-44,'text-anchor':'middle','font-size':42,'font-weight':800,fill:'#fde047',stroke:'#b91c1c','stroke-width':2.5,class:'lbl-map'},o.word||'โป๊ก!!');
+  sfx('bonk');const w=el(layer,'text',{x,y:y-44,'text-anchor':'middle','font-size':40,'font-weight':800,fill:'#fde047',stroke:'#b91c1c','stroke-width':2.5,class:'lbl-map'},o.word||'โป๊ก!!');
   e.setAttribute('transform','rotate('+(r?14:-14)+' '+x+' '+y+')');
   await anim(240,k=>w.setAttribute('transform','translate('+x+' '+(y-56)+') scale('+(.5+k*.9)+') translate('+(-x)+' '+(-(y-56))+')'));
   w.remove();if(tool)await anim(120,k=>tool.setAttribute('transform','rotate('+(40-120*k)+' '+hx+' '+hy+')'));}
@@ -241,134 +286,136 @@ async function bonk(e,o){const x=+e.getAttribute('x'),y=+e.getAttribute('y')-14;
  await sleep(300);st.remove();e.remove();if(tool)tool.remove();await anim(250,k=>h.style.opacity=1-k);h.remove()}
 
 const BUILD=[null,
- {s:[[300,176]],t:'🔨',what:'ปักป้ายจังหวัด'},
- {s:[[160,214],[640,826],[1150,500]],t:'🔨',what:'ล้อมรั้วหมู่บ้าน'},
- {s:[[360,262],[940,262]],t:'🔨',what:'แบ่งเฟส 1 และเฟส 2'},
- {s:[[360,330],[940,330]],t:'🔨',what:'ทำซอยหน้ากับร้านค้า'},
- {s:[[360,592],[940,592]],t:'🔨',what:'ทำซอยในกับบ้านพัก'},
- {s:[[720,222]],t:'🔨',what:'ติดประตูหน้า'},
- {s:[[760,548]],t:'🔨',what:'ปักป้ายบอกทาง'},
- {s:[[360,730],[940,730]],t:'📋',what:'จ้าง รปภ.ประจำบ้าน'},
- {s:[[500,450]],t:'📋',what:'จ้างแม่บ้าน'},
- {s:[[1120,700],[1300,600]],t:'🔨',what:'ทำประตูหลัง และเชื่อมหมู่บ้านเก่า'},
- {s:[[1250,640],[1250,760]],t:'⛏️',what:'ขุดอุโมงค์ 2 เส้น'},
- {s:[[1230,830]],t:'🛠️',what:'สร้างถนนส่วนตัว'}];
+ {s:[[300,176]],t:'🔨',what:'ปักป้ายจังหวัด'},{s:[[160,214],[640,826],[1150,500]],t:'🔨',what:'ล้อมรั้วหมู่บ้าน'},{s:[[360,262],[940,262]],t:'🔨',what:'แบ่งเฟส 1 และเฟส 2'},
+ {s:[[360,330],[940,330]],t:'🔨',what:'ทำซอยหน้ากับร้านค้า'},{s:[[360,592],[940,592]],t:'🔨',what:'ทำซอยในกับบ้านพัก'},{s:[[720,222]],t:'🔨',what:'ติดประตูหน้า'},
+ {s:[[760,548]],t:'🔨',what:'ปักป้ายบอกทาง'},{s:[[360,770],[940,770]],t:'📋',what:'จ้าง รปภ.ประจำบ้าน'},{s:[[500,450]],t:'📋',what:'จ้างแม่บ้าน'},
+ {s:[[1120,700],[1300,600]],t:'🔨',what:'ทำประตูหลัง และเชื่อมหมู่บ้านเก่า'},{s:[[1250,640],[1250,760]],t:'⛏️',what:'ขุดอุโมงค์ 2 เส้น'},{s:[[1230,830]],t:'🛠️',what:'สร้างถนนส่วนตัว'},
+ {s:[[1350,240]],t:'🔨',what:'ตั้งศูนย์ถามทาง'},{s:[[690,290]],t:'📋',what:'จ้างพนักงานต้อนรับ'},{s:[[680,440],[820,440]],t:'🔨',what:'ตั้งด่านปากซอย'},
+ {s:[[620,380],[690,170]],t:'🔨',what:'ติดเครื่องสแกนและกำแพงกันม็อบ'},{s:[[1060,600],[1330,560]],t:'⛏️',what:'ขุดทางลับไปโกดัง'},{s:[[150,142],[1000,142],[1520,142]],t:'🔨',what:'ตั้งตู้สาขา'},
+ {s:[[420,720]],t:'🔨',what:'สร้างสะพานไปหมู่บ้านข้างๆ'},{s:[[700,920]],t:'🛠️',what:'สร้างสถานีขนส่งกลาง'}];
 let ownerPos=[640,65];
 async function hammer(x,y,tool){const ow=tx(layer,x,y+14,'🧑‍💼',44,'#fff','middle'),tl=tx(layer,x+30,y-14,tool,34,'#fff','middle');
- const W=tool==='📋'?['จ้างแล้ว!','เซ็นสัญญา!']:['ป๊อก!','โป๊ก!','ตึง!'];
+ const Wd=tool==='📋'?['จ้างแล้ว!','เซ็นสัญญา!']:['ป๊อก!','โป๊ก!','ตึง!'];
  for(let r=0;r<3;r++){await anim(150,k=>tl.setAttribute('transform','rotate('+(-70+100*k)+' '+(x+18)+' '+(y-4)+')'));
-  const w=el(layer,'text',{x:x+62,y:y-36,'text-anchor':'middle','font-size':26,'font-weight':800,fill:'#fde047',stroke:'#92400e','stroke-width':1.5,class:'lbl-map'},W[r%W.length]);
-  const sp=tx(layer,x+48,y-4,r%2?'💥':'✨',26,'#fff','middle');
+  const w=el(layer,'text',{x:x+62,y:y-36,'text-anchor':'middle','font-size':26,'font-weight':800,fill:'#fde047',stroke:'#92400e','stroke-width':1.5,class:'lbl-map'},Wd[r%Wd.length]);
+  sfx('hit');const sp=tx(layer,x+48,y-4,r%2?'💥':'✨',26,'#fff','middle');
   await anim(170,k=>{w.setAttribute('transform','translate('+(x+62)+' '+(y-36)+') scale('+(.6+k*.6)+') translate('+(-(x+62))+' '+(-(y-36))+')');tl.setAttribute('transform','rotate('+(30-100*k)+' '+(x+18)+' '+(y-4)+')');sp.style.opacity=1-k});
   w.remove();sp.remove()}
  ow.remove();tl.remove()}
-function callout(n){callG.innerHTML='';const p=P[n],s=BUILD[n].s,[x,y]=s[s.length-1];
- const g=el(callG,'g',{});const t1=el(g,'text',{x:0,y:-2,'text-anchor':'middle','font-size':15,fill:'#cbd5e1',class:'lbl-map'},p.em+' '+p.life+'  ⇄');
- const t2=el(g,'text',{x:0,y:26,'text-anchor':'middle','font-size':24,'font-weight':700,fill:'#7dd3fc',class:'lbl-map'},'☁️ '+p.aws);
- const b1=t1.getBBox(),b2=t2.getBBox(),w=Math.max(b1.width,b2.width)+36;
- const r=document.createElementNS(NS,'rect');r.setAttribute('x',-w/2);r.setAttribute('y',-24);r.setAttribute('width',w);r.setAttribute('height',62);r.setAttribute('rx',16);
- r.setAttribute('fill','rgba(10,18,50,.92)');r.setAttribute('stroke','#38bdf8');r.setAttribute('stroke-width',2);r.style.filter='drop-shadow(0 0 12px rgba(56,189,248,.6))';g.insertBefore(r,t1);
- el(g,'path',{d:'M-10 38 L0 52 L10 38 Z',fill:'#38bdf8'});
- const cx=Math.max(w/2+10,Math.min(W-w/2-10,x)),cy=Math.max(40,y-90);const t0=performance.now();
- (function f(nw){const k=Math.min(1,(nw-t0)/450),e=1+Math.sin(k*Math.PI)*.15;g.setAttribute('transform','translate('+cx+' '+cy+') scale('+(k*e)+')');if(k<1)requestAnimationFrame(f)})(t0)}
-async function build(n){const B=BUILD[n];if(!B)return;say('🧑‍💼','<b>เจ้าของ:</b> 🔨 กำลัง'+B.what+'...');
+async function build(n){const B=BUILD[n];say('🧑‍💼','<b>เจ้าของ:</b> 🔨 กำลัง'+B.what+'...');
  for(const [x,y] of B.s){const d=Math.hypot(x-ownerPos[0],y-ownerPos[1]);
   if(d>4)await walk('M'+ownerPos[0]+' '+ownerPos[1]+' L'+x+' '+y,'🧑‍💼',{gone:1,ms:Math.max(500,Math.min(1800,d/0.55))});
   ownerPos=[x,y];await hammer(x,y,B.t)}
- PC[n].classList.add('on','new');setRoads(n,true);callout(n);const ow=tx(layer,ownerPos[0],ownerPos[1]+14,'🧑‍💼',44,'#fff','middle');
+ PC[n].classList.add('on','new');setRoads(n,true);sfx('reveal');$('info').classList.add('flash');setTimeout(()=>$('info').classList.remove('flash'),1500);
+ const ow=tx(layer,ownerPos[0],ownerPos[1]+14,'🧑‍💼',44,'#fff','middle');
  await anim(300,k=>ow.setAttribute('transform','translate(0 '+(-Math.sin(k*Math.PI)*24)+')'));await sleep(500);ow.remove()}
 
-const TRY=' 👉 <b>เลื่อนเมาส์ไปขอบขวา</b> แล้วเลือกฉาก ดูว่าใครผ่าน ใครโดน';
+const TRY='';
 const PLAY=[null,
- async()=>say('🧑‍💼','<b>เจ้าของ:</b> ได้ที่ดินในจังหวัดนี้แล้ว จะสร้างหมู่บ้านของเราที่นี่'),
- async()=>say('🧑‍💼','<b>เจ้าของ:</b> ล้อมรั้วเสร็จ ข้างในเป็นของเรา คนนอกเข้ามาไม่ได้'),
- async()=>say('🧑‍💼','<b>เจ้าของ:</b> แบ่ง 2 เฟส ไฟน้ำแยกกัน เฟสไหนไฟดับ อีกเฟสยังอยู่'),
- async()=>say('🧑‍💼','<b>เจ้าของ:</b> ซอยหน้าไว้เปิดร้าน ลูกค้าต้องเข้ามาซื้อของได้'),
- async()=>say('🧑‍💼','<b>เจ้าของ:</b> ซอยในไว้เป็นบ้านพัก ห้ามคนนอกเดินเข้ามา'),
- async()=>say('🧑‍💼','<b>เจ้าของ:</b> ติดประตูหน้าแล้ว เปิดให้เข้าออกได้'+TRY),
- async()=>say('🧑‍💼','<b>เจ้าของ:</b> ปักป้ายบอกทางแล้ว ซอยหน้ามีทางจากประตู ซอยในไม่มี'+TRY),
- async()=>say('🧑‍💼','<b>เจ้าของ:</b> จ้าง รปภ.ไว้ทุกบ้าน ตรวจชื่อทุกคนที่จะเข้า'+TRY),
- async()=>say('🧑‍💼','<b>เจ้าของ:</b> จ้างแม่บ้านไว้ช่วยบ้านในซอยในออกไปซื้อของ'+TRY),
- async()=>say('🧑‍💼','<b>เจ้าของ:</b> เรายังมีหมู่บ้านเก่า เลยทำประตูหลังไว้เชื่อมกัน'),
- async()=>say('🧑‍💼','<b>เจ้าของ:</b> ขุดอุโมงค์ 2 เส้นใต้ถนนสาธารณะ ปิดมิด ไม่มีใครเห็นของข้างใน'+TRY),
- async()=>say('🧑‍💼','<b>เจ้าของ:</b> สร้างถนนส่วนตัวเสร็จ ใช้ได้คนเดียว ไม่ติดเลย'+TRY)];
+ 'ได้ที่ดินในจังหวัดนี้แล้ว จะสร้างหมู่บ้านของเราที่นี่','ล้อมรั้วเสร็จ ข้างในเป็นของเรา คนนอกเข้ามาไม่ได้','แบ่ง 2 เฟส ไฟน้ำแยกกัน เฟสไหนไฟดับ อีกเฟสยังอยู่',
+ 'ซอยหน้าไว้เปิดร้าน ลูกค้าต้องเข้ามาซื้อของได้','ซอยในไว้เป็นบ้านพัก ห้ามคนนอกเดินเข้ามา','ติดประตูหน้าแล้ว เปิดให้เข้าออกได้'+TRY,
+ 'ปักป้ายบอกทางแล้ว ซอยหน้ามีทางจากประตู ซอยในไม่มี'+TRY,'จ้าง รปภ.ไว้ทุกบ้าน ตรวจชื่อทุกคนที่จะเข้า'+TRY,'จ้างแม่บ้านไว้ช่วยบ้านในซอยในออกไปซื้อของ'+TRY,
+ 'เรายังมีหมู่บ้านเก่า เลยทำประตูหลังไว้เชื่อมกัน','ขุดอุโมงค์ 2 เส้นใต้ถนนสาธารณะ ปิดมิด ไม่มีใครเห็นของข้างใน'+TRY,'สร้างถนนส่วนตัวเสร็จ ใช้ได้คนเดียว ไม่ติดเลย'+TRY,
+ 'ลูกค้าจำบ้านเลขที่ไม่ได้ เลยตั้งศูนย์ถามทางไว้'+TRY,'ลูกค้าเยอะขึ้น จ้างพนักงานต้อนรับช่วยแบ่งคน'+TRY,'ตั้งด่านที่ปากซอยอีกชั้น ตรวจทั้งขาเข้าขาออก'+TRY,
+ 'ร้านดังแล้ว ต้องกันคนร้ายกับม็อบด้วย'+TRY,'ขุดทางลับไปโกดังของ AWS ไม่ต้องออกถนนใหญ่'+TRY,'ลูกค้าอยู่ไกล เลยตั้งตู้สาขาไว้ใกล้บ้านเขา'+TRY,
+ 'มีหมู่บ้านใหม่มาอยู่ข้างๆ สร้างสะพานเชื่อมกัน'+TRY,'หมู่บ้านเยอะขึ้น สร้างสะพานทุกคู่ไม่ไหว ทำสถานีกลางดีกว่า'+TRY];
 
 const SC={
- 6:[{e:'🧑',b:'ลูกค้าเดินมาที่ประตู',run:async()=>{say('🧑','<b>ลูกค้า:</b> ได้ยินว่ามีร้านเปิดใหม่ ไปดูกัน!');
-   await walk('M-60 65 L640 65 L640 196','🧑',{});
-   say('🧑','<b>ลูกค้า:</b> ประตูเปิดให้แล้ว แต่ร้านอยู่ทางไหนนะ? 🤔 <span class="no">ยังไม่มีป้ายบอกทาง</span> (ไปขั้นต่อไป)');return '🤔'}}],
- 7:[{e:'🧑',b:'ลูกค้าไปร้านในซอยหน้า',run:async()=>{say('🧑','<b>ลูกค้า:</b> ป้ายบอกว่า "ร้านค้า → ซอยหน้า" ไปเลย');
-   await walk('M-60 65 L640 65 L640 390 L330 390','🧑',{mark:'✅'});
+ 6:[{e:'🧑',b:'ลูกค้าเดินมาที่ประตู',run:async()=>{say('🧑','<b>ลูกค้า:</b> ได้ยินว่ามีร้านเปิดใหม่ ไปดูกัน!');await walk('M-60 65 L640 65 L640 196','🧑',{});
+   say('🧑','<b>ลูกค้า:</b> ประตูเปิดแล้ว แต่ร้านอยู่ทางไหนนะ? 🤔 <span class="no">ยังไม่มีป้ายบอกทาง</span>');return '🤔'}}],
+ 7:[{e:'🧑',b:'ลูกค้าไปร้านในซอยหน้า',run:async()=>{say('🧑','<b>ลูกค้า:</b> ป้ายบอกว่า "ร้านค้า → ซอยหน้า" ไปเลย');await walk('M-60 65 L640 65 L640 390 L330 390','🧑',{mark:'✅'});
    say('🧑','<span class="ok">✅ ถึงร้าน</span> ซอยหน้ามีป้ายชี้ออกประตูหน้า (0.0.0.0/0 → IGW)');return '✅'}},
   {e:'🕵️',b:'คนแปลกหน้าแอบเข้าซอยใน',run:async()=>{say('🕵️','<b>คนแปลกหน้า:</b> ขอแอบเข้าไปดูบ้านในซอยในหน่อย...');
-   const e=await walk('M-60 65 L640 65 L640 196 L640 660 L470 660','🕵️',{stop:.86});
-   say('🚧','<b>ป้าย:</b> ทางตัน! ไม่มีทางไปซอยใน');await bonk(e,{hitter:'🚧',hx:0,hy:52,word:'ตึ้ง!!',kb:[0,-170]});
-   say('🕵️','<span class="no">❌ ไปไม่ถึง</span> ซอยในไม่มีป้ายชี้จากประตูหน้า (private subnet ไม่มี route ไป IGW)');return '❌'}}],
- 8:[{e:'👩',b:'เจ้าของบ้านกลับบ้าน',run:async()=>{say('👩','<b>เจ้าของบ้าน:</b> กลับบ้านดีกว่า');
-   await walk('M-60 65 L640 65 L640 660 L330 660 L330 700','👩',{mark:'✅'});
-   say('💂','<span class="ok">✅ รปภ.ให้เข้า</span> มีชื่อในรายการ (allow rule) และคนในบ้านออกไปแล้วกลับมาได้ (stateful)');return '✅'}},
+   const e=await walk('M-60 65 L640 65 L640 196 L640 660 L470 660','🕵️',{stop:.86});say('🚧','<b>ป้าย:</b> ทางตัน! ไม่มีทางไปซอยใน');
+   await bonk(e,{hitter:'🚧',hx:0,hy:52,word:'ตึ้ง!!',kb:[0,-170]});say('🕵️','<span class="no">❌ ไปไม่ถึง</span> private subnet ไม่มี route ไป IGW');return '❌'}}],
+ 8:[{e:'👩',b:'เจ้าของบ้านกลับบ้าน',run:async()=>{say('👩','<b>เจ้าของบ้าน:</b> กลับบ้านดีกว่า');await walk('M-60 65 L640 65 L640 660 L330 660 L330 700','👩',{mark:'✅'});
+   say('💂','<span class="ok">✅ รปภ.ให้เข้า</span> มีชื่อในรายการ (allow rule) และออกไปแล้วกลับมาได้ (stateful)');return '✅'}},
   {e:'🧑',b:'ลูกค้าขอเข้าบ้านคนอื่น',run:async()=>{say('🧑','<b>ลูกค้า:</b> ขอเดินเข้าบ้านหลังนี้ด้วยได้ไหม?');
-   const e=await walk('M330 390 L640 390 L640 660 L460 660 L460 700','🧑',{stop:.92});
-   say('💂','<b>รปภ.:</b> เดี๋ยว! ชื่ออะไร? ไม่มีในรายการนะ!');await bonk(e,{hitter:'💂',tool:'🔨',hx:-48,hy:6,word:'โป๊ก!!',kb:[170,-110]});
-   say('💂','<span class="no">❌ ไม่ได้เข้า</span> ไม่มีชื่อในรายการ = ไม่มี allow rule ใน Security Group');return '❌'}}],
- 9:[{e:'📦',b:'เจ้าของบ้านฝากแม่บ้านซื้อของ',run:async()=>{say('👩','<b>เจ้าของบ้าน:</b> อยากได้ของจากข้างนอก (เช่น โหลด OS update)');
-   await walk('M320 700 L320 660 L640 660 L640 390 L470 390 L470 440','📝',{gone:1});
-   say('🧺','<b>แม่บ้าน:</b> ไม่ต้องห่วง เดี๋ยวไปซื้อให้!');
-   await walk('M470 440 L470 390 L640 390 L640 40 L900 40','🧺',{gone:1});
-   await walk('M900 40 L640 40 L640 390 L640 660 L320 660 L320 700','📦',{mark:'✅'});
-   say('👩','<span class="ok">✅ ได้ของแล้ว</span> ซอยในออกไปข้างนอกผ่านแม่บ้านได้ (private → NAT → IGW)');return '✅'}},
+   const e=await walk('M330 390 L640 390 L640 660 L460 660 L460 700','🧑',{stop:.92});say('💂','<b>รปภ.:</b> เดี๋ยว! ชื่ออะไร? ไม่มีในรายการนะ!');
+   await bonk(e,{hitter:'💂',tool:'🔨',hx:-48,hy:6,word:'โป๊ก!!',kb:[170,-110]});say('💂','<span class="no">❌ ไม่ได้เข้า</span> ไม่มี allow rule ใน Security Group');return '❌'}}],
+ 9:[{e:'📦',b:'ฝากแม่บ้านซื้อของ',run:async()=>{say('👩','<b>เจ้าของบ้าน:</b> อยากได้ของจากข้างนอก (เช่น โหลด OS update)');
+   await walk('M320 700 L320 660 L640 660 L640 390 L470 390 L470 440','📝',{gone:1});say('🧺','<b>แม่บ้าน:</b> ไม่ต้องห่วง เดี๋ยวไปซื้อให้!');
+   await walk('M470 440 L470 390 L640 390 L640 40 L900 40','🧺',{gone:1});await walk('M900 40 L640 40 L640 390 L640 660 L320 660 L320 700','📦',{mark:'✅'});
+   say('👩','<span class="ok">✅ ได้ของแล้ว</span> private → NAT → IGW');return '✅'}},
   {e:'🕵️',b:'คนแปลกหน้าขอให้แม่บ้านพาเข้า',run:async()=>{say('🕵️','<b>คนแปลกหน้า:</b> แม่บ้านจ๋า พาผมเข้าบ้านหน่อยสิ');
-   const e=await walk('M-60 65 L640 65 L640 390 L470 390 L470 440','🕵️',{stop:.9});
-   say('🧺','<b>แม่บ้าน:</b> ฉันรับฝากแค่ขาออกย่ะ!');await bonk(e,{hitter:'🧺',tool:'🧹',hx:-50,hy:0,word:'ผัวะ!!',kb:[120,-200]});
-   say('🧺','<span class="no">❌ ไม่ได้</span> NAT ไม่รับการเชื่อมต่อที่เริ่มจากข้างนอก');return '❌'}}],
+   const e=await walk('M-60 65 L640 65 L640 390 L470 390 L470 440','🕵️',{stop:.9});say('🧺','<b>แม่บ้าน:</b> ฉันรับฝากแค่ขาออกย่ะ!');
+   await bonk(e,{hitter:'🧺',tool:'🧹',hx:-50,hy:0,word:'ผัวะ!!',kb:[120,-200]});say('🧺','<span class="no">❌ ไม่ได้</span> NAT ไม่รับการเชื่อมต่อที่เริ่มจากข้างนอก');return '❌'}}],
  11:[{e:'✂️',b:'ตัด / ซ่อมอุโมงค์ 1',run:async()=>{setCut(!cut);return cut?'✅':''}}],
- 12:[{e:'🚚',b:'ส่งรถขนของไปหมู่บ้านเก่า',run:async()=>{say('🚚','<b>รถขนของ:</b> ออกเดินทาง!');
-   await walk('M1198 740 C1230 830 1260 860 1300 860','🚚',{ms:900,mark:'💨'});
-   say('🚚','<b>รถขนของ:</b> วิ่งฉิว ไม่ติดเลย <span class="mono" style="font-size:.85em;color:var(--sub)">(แต่ต้องรอสร้างถนนหลายสัปดาห์)</span> · 🎉 ครบแล้ว กด <b>📋 สรุป</b>');return '✅'}}]};
-function sceneHTML(n){const s=SC[n];if(!s)return '';return '<div class="scenes"><div class="hd">🎬 ลองดูทีละฉาก</div>'+s.map((c,i)=>'<button class="scene" id="sc'+i+'" onclick="scene('+i+')"><span class="se">'+c.e+'</span><span>'+c.b+'</span><span class="res" id="sr'+i+'"></span></button>').join('')+'</div>'}
-function scene(i){const n=step;epoch++;layer.innerHTML='';PC[n].classList.add('on');setRoads(n,true);if(!callG.firstChild)callout(n);
- document.querySelectorAll('.scene').forEach((b,j)=>b.classList.toggle('run',j===i));
- SC[n][i].run().then(r=>{const el=$('sr'+i);if(el)el.textContent=r}).catch(()=>{})}
-window.scene=scene;
+ 12:[{e:'🚚',b:'ส่งรถขนของไปหมู่บ้านเก่า',run:async()=>{say('🚚','<b>รถขนของ:</b> ออกเดินทาง!');await walk('M1198 740 C1230 830 1260 860 1300 860','🚚',{ms:900,mark:'💨'});
+   say('🚚','วิ่งฉิว ไม่ติดเลย <span class="mono">(แต่ต้องรอสร้างถนนหลายสัปดาห์)</span> · 🎉 ภาค 1 จบ กด <b>ถัดไป ›</b>');return '✅'}}],
+ 13:[{e:'🧑',b:'ลูกค้าถามทางไปร้าน',run:async()=>{say('🧑','<b>ลูกค้า:</b> ร้านก๋วยเตี๋ยวอยู่ไหนนะ? ไปถามศูนย์ดีกว่า');await walk('M-60 65 L1350 65 L1350 134','🧑',{gone:1});
+   say('📞','<b>ศูนย์ถามทาง:</b> ร้านก๋วยเตี๋ยว = <b>10.0.1.15</b> เข้าประตูหน้าแล้วไปซอยหน้าเลย');await sleep(1600);
+   await walk('M1350 134 L1350 65 L750 65 L750 319 L540 319','🧑',{mark:'✅'});say('🧑','<span class="ok">✅ ถึงร้าน</span> แค่รู้ชื่อก็ไปถูก (ชื่อ → IP)');return '✅'}}],
+ 14:[{e:'👥',b:'ลูกค้า 4 คนมาพร้อมกัน',run:async()=>{say('🙋','<b>พนักงาน:</b> เชิญค่ะ คนแรกร้าน 1 คนต่อไปร้าน 2...');
+   const shops=[540,860,650,970],who=['🧑','👩','👨','🧓'],ps=[];
+   shops.forEach((x,i)=>tx(layer,x,334,'ร้าน '+(i+1),13,'#fde68a','middle'));
+   for(let i=0;i<4;i++){const x=shops[i];ps.push(walk('M-60 65 L750 65 L750 300 L750 319 L'+x+' 319 L'+x+' 350',who[i],{mark:'✅',size:30}));await sleep(650)}
+   await Promise.all(ps);say('🙋','<span class="ok">✅ 4 คน 4 ร้าน</span> แบ่งไปทั้ง 2 AZ ร้านละคน ไม่มีร้านไหนแน่นเกิน');return '✅'}}],
+ 15:[{e:'✅',b:'ด่านเปิดกฎทั้งขาเข้าและขาออก',run:async()=>{say('👮','<b>ด่าน:</b> กฎวันนี้: เข้าได้ ออกได้');
+   await walk('M750 300 L750 319 L540 319','🧑',{gone:1,size:34});await walk('M540 319 L750 319 L750 300','🧑',{mark:'✅',size:34});say('👮','<span class="ok">✅ เข้าได้และออกได้</span> เปิดกฎไว้ทั้งสองทาง');return '✅'}},
+  {e:'↩️',b:'ด่านเปิดกฎแค่ขาเข้า',run:async()=>{say('👮','<b>ด่าน:</b> กฎวันนี้: เข้าได้อย่างเดียว');await walk('M750 300 L750 319 L540 319','🧑',{gone:1,size:34});
+   say('🧑','<b>ลูกค้า:</b> ซื้อเสร็จแล้ว กลับบ้านดีกว่า');const e=await walk('M540 319 L750 319','🧑',{stop:.8,size:34});say('👮','<b>ด่าน:</b> เดี๋ยว! ขาออกไม่มีในกฎ!');
+   await bonk(e,{hitter:'👮',tool:'🚧',hx:46,hy:0,word:'ปี๊ด!!',kb:[-150,-90]});say('👮','<span class="no">❌ ออกไม่ได้</span> NACL เป็น stateless ต้องเปิดกฎขาออกเอง');return '❌'}}],
+ 16:[{e:'💣',b:'คนร้ายพกระเบิดเข้าร้าน',run:async()=>{say('🕵️','<b>คนร้าย:</b> (แอบซ่อน 💣 ไว้ในกระเป๋า)');
+   const e=await walk('M-60 65 L750 65 L750 319 L600 319','🕵️',{stop:.95,size:34});say('🔍','<b>เครื่องสแกน:</b> ปี๊บๆ เจอของอันตราย!');
+   await bonk(e,{hitter:'🔍',hx:-36,hy:30,word:'ปี๊บๆ!!',kb:[200,-150]});say('🔍','<span class="no">❌ โดนบล็อก</span> WAF ตรวจเจอ request อันตราย เช่น SQL injection');return '❌'}},
+  {e:'👥',b:'ม็อบ 12 คนแห่มาพร้อมกัน',run:async()=>{say('👥','<b>ม็อบ:</b> บุกกกก!!');
+   const ps=[];for(let i=0;i<12;i++){const sx=-60+((i*137)%700);ps.push(walk('M'+sx+' 65 L750 65 L750 140','👤',{ms:1400+i*60,size:30}))}
+   const es=await Promise.all(ps);const sh=tx(layer,750,200,'🛡️',100,'#fff','middle');
+   const w=el(layer,'text',{x:750,y:112,'text-anchor':'middle','font-size':44,'font-weight':800,fill:'#fde047',stroke:'#b91c1c','stroke-width':2.5,class:'lbl-map'},'กั้น!!');sfx('bonk');
+   await anim(800,k=>es.forEach((e,i)=>{const a=-Math.PI*(i/11);e.setAttribute('x',750+Math.cos(a)*280*k);e.setAttribute('y',140+Math.sin(a)*120*k);e.style.opacity=1-k}));
+   es.forEach(e=>e.remove());w.remove();await sleep(400);sh.remove();say('🛡️','<span class="ok">✅ ร้านยังเปิดได้</span> Shield กันทราฟฟิกท่วม (DDoS)');return '✅'}}],
+ 17:[{e:'📦',b:'ไปเอาของที่โกดัง S3',run:async()=>{say('👩','<b>เจ้าของบ้าน:</b> ไปเอาไฟล์ที่โกดังหน่อย ใช้ทางลับไป');
+   await walk('M540 590 L540 539 L1030 539 C1120 539 1180 470 1250 470','📦',{gone:1,size:34});await walk('M1250 470 C1180 470 1120 539 1030 539 L540 539 L540 590','📦',{mark:'✅',size:34});
+   say('👩','<span class="ok">✅ ได้ของแล้ว</span> ไม่ผ่าน NAT ไม่ออก Internet (Gateway Endpoint ของ S3 ฟรี)');return '✅'}}],
+ 18:[{e:'🐢',b:'ลูกค้าไกลๆ ซื้อจากร้านหลัก',run:async()=>{say('🧑','<b>ลูกค้าต่างจังหวัด:</b> ต้องเดินไปร้านหลักเลยเหรอ...');
+   await walk('M1660 65 L750 65 L750 319 L540 319','🧑',{ms:4600,mark:'😮‍💨',size:34});say('🧑','<span class="no">🐢 ไกลมาก กว่าจะถึงก็นาน</span> (latency สูง)');return '🐢'}},
+  {e:'⚡',b:'ลูกค้าไกลๆ ซื้อจากตู้สาขา',run:async()=>{say('🧑','<b>ลูกค้าต่างจังหวัด:</b> มีตู้สาขาใกล้บ้านพอดี');
+   await walk('M1660 65 L1520 65 L1520 110','🧑',{ms:700,mark:'✅',size:34});say('🏪','<span class="ok">✅ ได้ของทันที</span> ตู้เก็บของไว้ก่อน (cache ที่ edge)');return '⚡'}}],
+ 19:[{e:'🧑',b:'คนหมู่บ้าน B ข้ามสะพานมา',run:async()=>{say('🧑','<b>เพื่อนบ้าน:</b> ไปเที่ยวหมู่บ้านข้างๆ กัน');
+   await walk('M250 880 L300 760 C300 700 520 700 520 640 L540 600','🧑',{mark:'✅',size:34});say('🧑','<span class="ok">✅ ข้ามมาได้</span> คุยกันด้วย private IP');return '✅'}},
+  {e:'🧳',b:'ข้ามต่อไปที่อื่น',run:async()=>{say('🧳','<b>เพื่อนบ้าน:</b> ขอผ่านไป On-prem ต่อเลยได้ไหม?');
+   const e=await walk('M250 880 L300 760 C300 700 520 700 520 640 L520 560 L1040 560 L1450 660','🧳',{stop:.6,size:34});say('👮','<b>ยาม:</b> สะพานนี้ใช้ได้แค่ 2 หมู่บ้าน!');
+   await bonk(e,{hitter:'👮',tool:'🔨',hx:46,hy:0,word:'ไม่ต่อทอด!!',kb:[-200,140]});say('👮','<span class="no">❌ ไปต่อไม่ได้</span> Peering ไม่ต่อทอด (non-transitive)');return '❌'}}],
+ 20:[{e:'🚌',b:'รถจากทุกหมู่บ้านผ่านสถานี',run:async()=>{say('🚉','<b>สถานีกลาง:</b> ทุกหมู่บ้านมาต่อรถที่นี่');
+   await Promise.all([walk('M400 840 L750 830 L750 640','🚌',{mark:'✅',size:34}),walk('M1450 680 L750 830 L1100 840','🚌',{mark:'✅',size:34}),walk('M750 640 L750 830 L400 840','🚌',{mark:'✅',size:34})]);
+   say('🚉','<span class="ok">✅ เชื่อมกันหมด</span> ไม่ต้องสร้างสะพานทุกคู่ (hub-and-spoke) · 🎉 จบภาค 2 กด <b>📋 สรุป</b>');return '✅'}}]};
 
 /* ---------- step control ---------- */
-let step=0,cutBtn=false;
-for(let i=1;i<=12;i++){const d=document.createElement('div');d.className='st';d.textContent=i;d.onclick=()=>go(i);$('steps').appendChild(d)}
+let step=0;
+for(let i=1;i<=20;i++){if(i===13){const s=document.createElement('span');s.className='sdiv';s.textContent='ภาค 2 ▸';$('steps').appendChild(s)}const d=document.createElement('div');d.className='st';d.textContent=i;d.onclick=()=>go(i);$('steps').appendChild(d)}
 PC[0].classList.add('on');
-function go(n){n=Math.max(0,Math.min(12,n));const prevStep=step;step=n;epoch++;layer.innerHTML='';callG.innerHTML='';
- PC.forEach((g,i)=>{g.classList.toggle('on',i===0||i<n);g.classList.remove('new');setRoads(i,i<n)});
- [...$('steps').children].forEach((d,i)=>{d.classList.toggle('done',i+1<n);d.classList.toggle('cur',i+1===n)});
+function setInfo(p){$('pEm').textContent=p.em;$('pLife').textContent=p.life;$('pAws').textContent=p.aws;$('pDesc').textContent=p.d;$('pTech').innerHTML='<b style="color:var(--cyan)">ในทาง AWS:</b> '+p.t;$('pChips').innerHTML=p.c.map(c=>'<span class="chip">'+c+'</span>').join('')}
+function renderScenes(n){const s=SC[n];$('scenes').innerHTML=s?s.map((c,i)=>'<button class="scene" id="sc'+i+'" onclick="scene('+i+')"><span class="se">'+c.e+'</span><span>'+c.b+'</span><span class="res" id="sr'+i+'"></span></button>').join(''):''}
+function go(n){n=Math.max(0,Math.min(20,n));const prevStep=step;step=n;epoch++;layer.innerHTML='';
+ const p2=n>=13;world1.style.display=p2?'none':'';world2.style.display=p2?'':'none';
+ if(p2!==(prevStep>=13))ownerPos=p2?[750,65]:[640,65];
+ PC.forEach((g,i)=>{if(i)g.classList.toggle('on',p2?(i>=13&&i<n):(i<n));g.classList.remove('new');if(i<=12)setRoads(i,!p2&&i<n)});
+ [...$('steps').querySelectorAll('.st')].forEach((d,i)=>{d.classList.toggle('done',i+1<n);d.classList.toggle('cur',i+1===n)});
  if(n<11&&cut)setCut(false);
- if(n===0){ownerPos=[640,65];$('panel').classList.remove('open');$('cap').style.opacity=0;$('intro').classList.remove('hide');zoomTo(frame([-20,0,W+40,H],0));$('navLbl').textContent='กด › เพื่อเริ่ม';return}
+ $('log').innerHTML='';
+ if(n===0){ownerPos=[640,65];$('mtitle').style.opacity=0;$('intro').classList.remove('hide');zoomTo(frame(OVER));renderScenes(0);return}
  $('intro').classList.add('hide');const p=P[n];
- $('pNum').textContent=n;$('pEm').textContent=p.em;$('pLife').textContent=p.life;$('pAws').textContent=p.aws;
- $('pDesc').textContent=p.d;$('pTech').innerHTML='<b style="color:var(--cyan)">ในทาง AWS:</b> '+p.t;
- $('pChips').innerHTML=p.c.map(c=>'<span class="chip">'+c+'</span>').join('');
- $('pBtns').innerHTML=sceneHTML(n)+'<button class="btn ghost" onclick="go(step)">↻ ดูเจ้าของสร้างอีกครั้ง</button>';
- $('panel').classList.add('open');$('tabN').textContent=n;$('tabT').textContent=p.aws;$('navLbl').textContent=n+' / 12 · '+p.aws;
- zoomTo(frame(p.v,pf()));
- setTimeout(()=>{(async()=>{await build(n);await PLAY[n]()})().catch(()=>{})},700)}
+  setInfo(p);renderScenes(n);$('mtitle').innerHTML='<span class="aw">'+p.aws+'</span><span class="eq">เทียบได้กับ</span><span class="lf">'+p.em+' '+p.life+'</span>';$('mtitle').style.opacity=1;
+ let dl=700;if(n===13&&prevStep<13){$('chap').classList.remove('hide');sfx('fanfare');setTimeout(()=>$('chap').classList.add('hide'),2400);dl=2900}
+ zoomTo(frame(p.v));
+ setTimeout(()=>{if(step!==n)return;(async()=>{await build(n);say('🧑‍💼','<b>เจ้าของ:</b> '+PLAY[n])})().catch(()=>{})},dl)}
+
+function scene(i){sfx('click');const n=step;epoch++;layer.innerHTML='';PC[n].classList.add('on');setRoads(n,n<=12);
+ document.querySelectorAll('.scene').forEach((b,j)=>b.classList.toggle('run',j===i));
+ SC[n][i].run().then(r=>{const e=$('sr'+i);if(e)e.textContent=r}).catch(()=>{})}
 function setCut(v){cut=v;t1.setAttribute('stroke',cut?'#f43f5e':'#7dd3fc');t1.setAttribute('stroke-dasharray',cut?'8 10':'');
- const b=$('cutB');if(b)b.textContent=cut?'🔧 ซ่อมอุโมงค์ 1':'✂️ ตัดอุโมงค์ 1';
- if(step===11){epoch++;say(cut?'🚇':'🧑‍💼',cut?'<span class="ok">✅ อุโมงค์ 1 พัง แต่ของยังวิ่งผ่านอุโมงค์ 2 ได้</span> VPN จึงมี 2 tunnel เสมอ':'<b>เจ้าของ:</b> ซ่อมอุโมงค์ 1 แล้ว ใช้ได้ทั้งสองเส้น')}}
-
-addEventListener('mousemove',e=>{if(e.clientX>innerWidth-36&&$('panel').classList.contains('open'))$('panel').classList.add('peek')});
-$('panel').addEventListener('mouseleave',()=>$('panel').classList.remove('peek'));
-$('tab').addEventListener('click',()=>$('panel').classList.toggle('peek'));
-window.go=go;window.setCut=setCut;
-$('startBtn').onclick=()=>go(1);
-$('next').onclick=()=>go(step+1);$('prev').onclick=()=>go(step-1);
-addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();go(step+1)}if(e.key==='ArrowLeft')go(step-1);
- if(e.key==='Escape')$('modal').classList.remove('open');
- if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}});
-document.addEventListener('keydown',e=>{if(e.key===' '&&e.target.tagName==='BUTTON')e.preventDefault()},true);
-addEventListener('resize',()=>zoomTo(step?frame(P[step].v,pf()):frame([-20,0,W+40,H],0),1));
-
-/* summary */
-for(let i=1;i<=12;i++){const p=P[i],tr=document.createElement('tr');tr.className='row';tr.innerHTML='<td class="mono">'+i+'</td><td>'+p.em+' '+p.life+'</td><td><b>'+p.aws+'</b></td><td style="color:var(--sub)">'+p.m+'</td>';
- tr.onclick=()=>{$('modal').classList.remove('open');go(i)};$('sumT').appendChild(tr)}
+ if(step===11)say(cut?'🚇':'🧑‍💼',cut?'<span class="ok">✅ อุโมงค์ 1 พัง แต่ของยังวิ่งผ่านอุโมงค์ 2 ได้</span> VPN จึงมี 2 tunnel เสมอ':'<b>เจ้าของ:</b> ซ่อมอุโมงค์ 1 แล้ว ใช้ได้ทั้งสองเส้น')}
+window.go=go;window.scene=scene;window.setCut=setCut;
+$('startBtn').onclick=()=>go(1);$('next').onclick=()=>go(step+1);$('prev').onclick=()=>go(step-1);$('replay').onclick=()=>step&&go(step);
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'){e.preventDefault();go(step+1)}if(e.key==='ArrowLeft')go(step-1);
+ if(e.key==='Escape')$('modal').classList.remove('open');if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}});
+addEventListener('resize',()=>zoomTo(step?frame(P[step].v):frame(OVER),1));
+const tb=$('sumT');for(let i=1;i<=20;i++){if(i===1||i===13){const r=document.createElement('tr');r.className='part';r.innerHTML='<td colspan="4">'+(i===1?'ภาค 1 · สร้างหมู่บ้าน':'ภาค 2 · หมู่บ้านโตขึ้น')+'</td>';tb.appendChild(r)}
+ const p=P[i],tr=document.createElement('tr');tr.className='row';tr.innerHTML='<td class="mono">'+i+'</td><td><b>'+p.aws+'</b></td><td>'+p.em+' '+p.life+'</td><td style="color:var(--sub)">'+p.m+'</td>';
+ tr.onclick=()=>{$('modal').classList.remove('open');go(i)};tb.appendChild(tr)}
+$('sndBtn').textContent=snd?'🔊':'🔇';$('sndBtn').onclick=()=>{snd=!snd;localStorage.setItem('vsnd',snd?'1':'0');$('sndBtn').textContent=snd?'🔊':'🔇';if(snd){ac();sfx('click')}};
 $('sumBtn').onclick=()=>$('modal').classList.add('open');$('closeM').onclick=()=>$('modal').classList.remove('open');
-
-V.x=-20;V.w=W+40;V.h=H;setVB();zoomTo(frame([-20,0,W+40,H],0),1);
+const f0=frame(OVER);Object.assign(V,f0);setVB();
 </script>
 </body></html>
